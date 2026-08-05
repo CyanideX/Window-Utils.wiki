@@ -177,7 +177,7 @@ The input is fixed at 256 characters. `opts.placeholder` is accepted by callers 
 
 `opts.elementId` is only honoured while bounds reporting is active; unlike other controls it does not fall back to click-target checking.
 
-See [../search.md](../search.md) for the search module documentation.
+See [search](search) for the search module documentation.
 
 ## `SearchBarPlain(state, opts?)`
 

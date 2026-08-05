@@ -91,7 +91,7 @@ ImGui.Begin("##drag-wui")
 ImGui.Begin("Depth Selection##wb-wui")
 ```
 
-See [begin.md](begin.md#window-tags) for details.
+See [begin](begin#window-tags) for details.
 
 ### Close Button Detection
 
@@ -172,24 +172,24 @@ This gives you access to `SetConstraints` and per-call `Update` options but requ
 
 | Module | Description | Docs |
 |--------|-------------|------|
-| `wu.API` | External mod API (settings control, window registration) | [api.md](api.md) |
-| `wu.Begin` / `wu.End` | Drop-in Begin/End with auto registration, grid snap, and collapse tracking | [begin.md](begin.md) |
-| `wu.Controls` | Styled controls (buttons, sliders, drags, inputs, layout) | [controls/](controls/controls.md) |
-| `wu.Styles` | ImGui style push/pop helpers | [styles.md](styles.md) |
-| `wu.Tooltips` | Tooltip rendering utilities | [tooltips.md](tooltips.md) |
-| `wu.Utils` | Shared utilities (truncation, color conversion, key state) | [utils.md](utils.md) |
-| `wu.Splitter` | Draggable panel dividers (2-panel, multi, toggle) | [splitter/](splitter/splitter.md) |
-| `wu.Expand` | Automatic window resizing for toggle panels | [expand.md](expand.md) |
-| `wu.Tabs` | Styled tab bars with badges | [tabs.md](tabs.md) |
-| `wu.DragDrop` | Drag and drop utilities | [dragdrop.md](dragdrop.md) |
-| `wu.Notify` | Toast notification system | [notifications.md](notifications.md) |
-| `wu.Search` | Multi-word search state management | [search.md](search.md) |
-| `wu.Modal` | Centered popup dialogs | [modal.md](modal.md) |
-| `wu.Lists` | Scrollable item lists with drag reorder | [lists.md](lists.md) |
-| `wu.Popout` | Detachable popout windows | [popout.md](popout.md) |
-| `wu.IconBrowser` | Icon glyph browser | [iconbrowser.md](iconbrowser.md) |
-| `wu.Tutorial` | Step-by-step guided tutorials | [tutorial.md](tutorial.md) |
-| `wu.Hint` | Pulsing element hints | [hint.md](hint.md) |
+| `wu.API` | External mod API (settings control, window registration) | [api](api) |
+| `wu.Begin` / `wu.End` | Drop-in Begin/End with auto registration, grid snap, and collapse tracking | [begin](begin) |
+| `wu.Controls` | Styled controls (buttons, sliders, drags, inputs, layout) | [controls](controls/controls) |
+| `wu.Styles` | ImGui style push/pop helpers | [styles](styles) |
+| `wu.Tooltips` | Tooltip rendering utilities | [tooltips](tooltips) |
+| `wu.Utils` | Shared utilities (truncation, color conversion, key state) | [utils](utils) |
+| `wu.Splitter` | Draggable panel dividers (2-panel, multi, toggle) | [splitter](splitter/splitter) |
+| `wu.Expand` | Automatic window resizing for toggle panels | [expand](expand) |
+| `wu.Tabs` | Styled tab bars with badges | [tabs](tabs) |
+| `wu.DragDrop` | Drag and drop utilities | [dragdrop](dragdrop) |
+| `wu.Notify` | Toast notification system | [notifications](notifications) |
+| `wu.Search` | Multi-word search state management | [search](search) |
+| `wu.Modal` | Centered popup dialogs | [modal](modal) |
+| `wu.Lists` | Scrollable item lists with drag reorder | [lists](lists) |
+| `wu.Popout` | Detachable popout windows | [popout](popout) |
+| `wu.IconBrowser` | Icon glyph browser | [iconbrowser](iconbrowser) |
+| `wu.Tutorial` | Step-by-step guided tutorials | [tutorial](tutorial) |
+| `wu.Hint` | Pulsing element hints | [hint](hint) |
 
 ### Other Exports
 

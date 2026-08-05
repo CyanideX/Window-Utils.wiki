@@ -92,4 +92,4 @@ local tod, changed = c.TimeSlider(
 )
 ```
 
-Also available as `type = "time"` in DragFloatRow/DragIntRow entries (see [drags.md](drags.md)).
+Also available as `type = "time"` in DragFloatRow/DragIntRow entries (see [drags](drags)).

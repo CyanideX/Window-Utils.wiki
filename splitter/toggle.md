@@ -105,7 +105,7 @@ split.toggle("sidebar", {
 })
 ```
 
-> **Expand mode** enables automatic window resizing. See [../expand.md](../expand.md) for full documentation of the three size modes, constraint sizing, and position anchoring.
+> **Expand mode** enables automatic window resizing. See [expand](expand) for full documentation of the three size modes, constraint sizing, and position anchoring.
 
 ## State Functions
 

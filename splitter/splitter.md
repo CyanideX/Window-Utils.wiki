@@ -33,9 +33,9 @@ split.toggle("toolbar", {
 
 | File | Contents |
 |------|----------|
-| [split.md](split.md) | Two-Panel Splits: horizontal, vertical, getSplitPct, setSplitPct, reset |
-| [multi.md](multi.md) | Multi-Panel: multi, Panel Definition, Edge Toggles, resetMulti, getMultiBreakpoints |
-| [toggle.md](toggle.md) | Toggle Panels: toggle, all toggle opts, state functions, getMinSize, getExpandConstraint, getExpandSizePx, getSavedToggle, registerToggle, destroy |
+| [split](split) | Two-Panel Splits: horizontal, vertical, getSplitPct, setSplitPct, reset |
+| [multi](multi) | Multi-Panel: multi, Panel Definition, Edge Toggles, resetMulti, getMultiBreakpoints |
+| [toggle](toggle) | Toggle Panels: toggle, all toggle opts, state functions, getMinSize, getExpandConstraint, getExpandSizePx, getSavedToggle, registerToggle, destroy |
 
 > **Options are mostly first-call-only.** For `horizontal`, `vertical`, `multi`, and `toggle`, most `opts` fields are consumed when the state for an `id` is created and are then ignored on every later frame. A handful are re-read every frame. Each sub-file has an "Option Lifetime" section listing which is which; check it before trying to drive a splitter by changing its opts at runtime.
 

@@ -74,7 +74,7 @@ All fields are optional. Only include what you need.
 
 ## Search Bar
 
-SearchBar and SearchBarPlain have moved to the controls module. They are now available as `controls.SearchBar()` and `controls.SearchBarPlain()`. See [controls.md](controls.md) for the full controls API.
+SearchBar and SearchBarPlain have moved to the controls module. They are now available as `controls.SearchBar()` and `controls.SearchBarPlain()`. See [controls](controls) for the full controls API.
 
 ```lua
 controls.SearchBar(searchState, { cols = 12 })

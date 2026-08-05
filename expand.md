@@ -114,7 +114,7 @@ These opts are passed to `splitter.toggle()` to enable expand mode:
 
 `windowName` is mandatory here, because expand indexes its panels by window name. `splitter.toggle` with `expand = true` and no `windowName` logs `expand.init: '<id>' requires opts.windowName` and skips registration, so expand mode silently does nothing.
 
-Of these, `sizeMode`, `size`, and `side` are re-read every frame by `splitter.toggle`. `windowName` and `normalConstraintPct` are captured when the panel state is created and ignored afterwards. See [splitter/toggle.md](splitter/toggle.md) for the full option lifetime table.
+Of these, `sizeMode`, `size`, and `side` are re-read every frame by `splitter.toggle`. `windowName` and `normalConstraintPct` are captured when the panel state is created and ignored afterwards. See [toggle](toggle) for the full option lifetime table.
 
 ## Constraint Sizing
 

@@ -316,8 +316,8 @@ Re-exports of the search and modal modules for convenience.
 
 | Field | Description |
 |-------|-------------|
-| `api.Search` | Search module (see [search.md](search.md)) |
-| `api.Modal` | Modal module (see [modal.md](modal.md)) |
+| `api.Search` | Search module (see [search](search)) |
+| `api.Modal` | Modal module (see [modal](modal)) |
 
 ```lua
 local search = api.Search

@@ -86,14 +86,14 @@ The `controls` table aggregates every control submodule, so every control above 
 
 | File | Contents |
 |------|----------|
-| [buttons.md](buttons.md) | Button, ToggleButton, FullWidthButton, DisabledButton, StatusBar, DynamicButton, ButtonRow |
-| [sliders.md](sliders.md) | SliderFloat, SliderInt, SliderDisabled, TimeSlider |
-| [drags.md](drags.md) | DragFloat, DragInt, DragFloatRow, DragIntRow, TimeDrag, Preset Colors |
-| [inputs.md](inputs.md) | InputText, InputFloat, InputInt, Checkbox, Combo, StringCombo, SearchBar, SearchBarPlain |
-| [holdbuttons.md](holdbuttons.md) | HoldButton, ActionButton, hold progress helpers |
-| [display.md](display.md) | ProgressBar, ColorEdit4, SwatchGrid, Text*, Separator, SectionHeader, HeaderIconGlyph |
-| [layout.md](layout.md) | Row, MultiRow, Column, BeginFillChild/EndFillChild, Panel, PanelGroup |
-| [bind.md](bind.md) | bind/unbind, all bound methods |
+| [buttons](buttons) | Button, ToggleButton, FullWidthButton, DisabledButton, StatusBar, DynamicButton, ButtonRow |
+| [sliders](sliders) | SliderFloat, SliderInt, SliderDisabled, TimeSlider |
+| [drags](drags) | DragFloat, DragInt, DragFloatRow, DragIntRow, TimeDrag, Preset Colors |
+| [inputs](inputs) | InputText, InputFloat, InputInt, Checkbox, Combo, StringCombo, SearchBar, SearchBarPlain |
+| [holdbuttons](holdbuttons) | HoldButton, ActionButton, hold progress helpers |
+| [display](display) | ProgressBar, ColorEdit4, SwatchGrid, Text*, Separator, SectionHeader, HeaderIconGlyph |
+| [layout](layout) | Row, MultiRow, Column, BeginFillChild/EndFillChild, Panel, PanelGroup |
+| [bind](bind) | bind/unbind, all bound methods |
 
 ## Grid System
 
@@ -149,7 +149,7 @@ The controls module is split into focused sub-modules under `modules/controls/`:
 
 A thin aggregator at `modules/controls.lua` re-exports all sub-module APIs into a single `controls` table. No API changes for consumers: all `controls.*` calls work identically.
 
-SearchBar and SearchBarPlain (previously in `search.lua`) are now part of the controls system in `inputs.lua`. See [../search.md](../search.md) for the updated search module scope.
+SearchBar and SearchBarPlain (previously in `search.lua`) are now part of the controls system in `inputs.lua`. See [search](search) for the updated search module scope.
 
 ## Frame Cache
 

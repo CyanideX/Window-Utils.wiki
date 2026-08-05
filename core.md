@@ -17,7 +17,7 @@ end
 wu.End()
 ```
 
-If you need manual control (explicit `Update()` options, or retrofitting an existing mod), see the [Developer Guide](guide.md#quick-start). The rules: call `Update()` after your content, before `End()`, and always call it — even when the window is collapsed.
+If you need manual control (explicit `Update()` options, or retrofitting an existing mod), see the [Developer Guide](guide#quick-start). The rules: call `Update()` after your content, before `End()`, and always call it — even when the window is collapsed.
 
 ```lua
 wu.SetConstraints(200, 150, 600, 800, "MyWindow")

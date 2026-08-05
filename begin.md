@@ -143,7 +143,7 @@ Locked windows appear under the "Locked" section in the browser with all control
 
 `wu.Begin`/`wu.End` is the preferred integration path and replaces manual `Update()` calls entirely. If you're using the manual pattern, don't mix it with `wu.Begin` on the same window.
 
-For the manual pattern and its constraints, see the [Developer Guide](guide.md#quick-start).
+For the manual pattern and its constraints, see the [Developer Guide](guide#quick-start).
 
 ## isClaimed
 

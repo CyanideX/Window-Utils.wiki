@@ -178,7 +178,7 @@ Slot type is inferred from the def, and each slot type reads a different subset 
 | Icon-only | `icon` set, no `label`, no `weight` | Reads `color`, `hoverIcon`, `hoverColor`, `height` |
 | Plain label | anything else | Reads `color`, `height`, `truncatedTooltip`. Label is truncated to the allocated width |
 
-ButtonRow also passes `def.warningMessage` through to `HoldButton` for `onHold` slots, but `HoldButton` never reads it, so setting it has no effect. See [holdbuttons.md](holdbuttons.md).
+ButtonRow also passes `def.warningMessage` through to `HoldButton` for `onHold` slots, but `HoldButton` never reads it, so setting it has no effect. See [holdbuttons](holdbuttons).
 
 ```lua
 -- Star toggle + LUT name button
