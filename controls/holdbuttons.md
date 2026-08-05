@@ -1,0 +1,134 @@
+# Hold Buttons
+
+Hold-to-confirm buttons that prevent accidental destructive actions, plus compound action buttons with primary click and secondary hold.
+
+## Quick Start
+
+```lua
+local wu = GetMod("WindowUtils")
+local c = wu.Controls
+
+-- Hold-to-confirm delete button
+local held, clicked = c.HoldButton("delete_all", "Delete All", {
+    duration = 1.5, style = "danger",
+    onHold = function() deleteAll() end,
+    onClick = function() wu.Notify.info("Hold to confirm") end,
+})
+
+-- Action button: click to load, hold to delete
+c.ActionButton("preset_1", "My Preset", {
+    onPrimary = function() loadPreset(1) end,
+    onSecondary = function() deletePreset(1) end,
+    isActive = currentPreset == 1,
+})
+```
+
+---
+
+## `HoldButton(id, label, opts?)`
+
+Button that requires holding to trigger. Prevents accidental destructive actions.
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| id | string | - | Unique button ID |
+| label | string | - | Display label |
+| opts.duration | number | 2.0 | Hold duration in seconds |
+| opts.style | string | "danger" | Button style name |
+| opts.width | number | 0 | Button width (negative = fill) |
+| opts.progressDisplay | string | "overlay" | "overlay", "replace", or "external" |
+| opts.progressStyle | string | "danger" | Progress bar style (for replace mode) |
+| opts.disabled | boolean | false | Disable the button |
+| opts.tooltip | string\|nil | nil | Tooltip text |
+| opts.overlayColor | table\|nil | nil | Custom overlay fill color `{r,g,b,a}` |
+| opts.onClick | function\|nil | nil | Callback on early release (click) |
+| opts.onHold | function\|nil | nil | Callback on hold completion |
+| opts.elementId | string\|nil | nil | Tutorial/bounds target ID |
+
+**Returns:** `boolean, boolean` - `triggered` (hold completed), `clicked` (released early)
+
+Progress display modes:
+- **overlay** - rect fills over the button as you hold
+- **replace** - button is replaced by a progress bar while held
+- **external** - no visual on the button itself; use `ShowHoldProgress()` elsewhere
+
+`opts.overlayColor` only applies in overlay mode. `opts.progressStyle` only applies in replace mode.
+
+`opts.elementId` is not reported while a `progressDisplay = "replace"` button is actively held, because that path returns before the bounds reporting step.
+
+### Fields ButtonRow passes but HoldButton ignores
+
+`ButtonRow` and `ButtonBlock` forward `def.warningMessage` into the `HoldButton` opts table. `HoldButton` never reads it, so it has no effect anywhere. Use `opts.tooltip` (or `def.tooltip`) if you want to warn the user before they commit.
+
+```lua
+local held, clicked = c.HoldButton("delete_all", "Delete All", {
+    duration = 1.5, style = "danger",
+    onHold = function() deleteAll() end,
+    onClick = function() wu.Notify.info("Hold to confirm") end,
+})
+```
+
+## `ActionButton(id, label, opts?)`
+
+Compound button: primary click + secondary hold-to-confirm with cross-element progress.
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| opts.onPrimary | function\|nil | - | Primary click callback |
+| opts.onSecondary | function\|nil | - | Secondary hold callback |
+| opts.secondaryIcon | string | trash icon | Secondary button icon |
+| opts.secondaryDuration | number | 1.0 | Hold duration |
+| opts.secondaryStyle | string | "danger" | Secondary button style |
+| opts.progressStyle | string | "danger" | Progress bar style |
+| opts.style | string | "inactive" | Primary button style |
+| opts.isActive | boolean\|nil | nil | Override to "active" style |
+| opts.width | number\|nil | full width | Total width |
+| opts.elementId | string\|nil | nil | Tutorial/bounds target ID |
+
+The secondary button is only rendered when `onSecondary` is set. Without it the control is just a styled full-width button, and `secondaryTriggered` is always false. The secondary hold always runs in `progressDisplay = "external"` mode: the progress bar replaces the primary button rather than filling the icon.
+
+The secondary hold button registers under the ID `id .. "_secondary"`, which is the ID to pass to `getHoldProgress` or `resetHoldState`.
+
+**Returns:** `table` - a fresh table `{ primaryClicked, secondaryTriggered }` on every call
+
+```lua
+c.ActionButton("preset_1", "My Preset", {
+    onPrimary = function() loadPreset(1) end,
+    onSecondary = function() deletePreset(1) end,
+    isActive = currentPreset == 1,
+})
+```
+
+## Hold Progress Helpers
+
+### `getHoldProgress(id)`
+
+**Returns:** `number|nil` - progress 0-1, or nil if not holding
+
+### `ShowHoldProgress(sourceId, width?, progressStyle?)`
+
+Renders a progress bar showing another button's hold state. Use with `progressDisplay = "external"`.
+
+**Returns:** `boolean` - true if progress bar is showing
+
+### `getFirstActiveHoldProgress(ids)`
+
+Return the progress and source ID of the first actively-held button from a list.
+
+**Returns:** `number|nil, string|nil` - progress 0-1 and source ID, or nil if none active
+
+### `ShowFirstActiveHoldProgress(ids, width?, progressStyle?)`
+
+Renders a progress bar for the first active hold source in a list of button IDs.
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| ids | string[] | - | Array of button IDs to check |
+| width | number\|nil | fill | Bar width in pixels |
+| progressStyle | string\|table\|nil | "danger" | Style name, or a table mapping source IDs to style names |
+
+**Returns:** `boolean` - true if a progress bar was rendered
+
+### `resetHoldState(id)` / `resetAllHoldStates()`
+
+Clear hold button state for cleanup.
