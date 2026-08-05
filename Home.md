@@ -2,6 +2,8 @@
 
 A universal ImGui window management library for Cyber Engine Tweaks mods. Provides grid snapping, smooth animations, collapse-safe window sizing, styled controls, and a master settings GUI.
 
+<img alt="WUBanner" src="https://github.com/user-attachments/assets/543f2fb4-c865-4031-b75e-c897fdacca5b" />
+
 ## Features
 
 - **Grid Snapping** - Windows snap to a configurable grid on drag release
