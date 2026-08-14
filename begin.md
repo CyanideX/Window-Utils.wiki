@@ -144,9 +144,3 @@ Locked windows appear under the "Locked" section in the browser with all control
 `wu.Begin`/`wu.End` is the preferred integration path and replaces manual `Update()` calls entirely. If you're using the manual pattern, don't mix it with `wu.Begin` on the same window.
 
 For the manual pattern and its constraints, see the [Developer Guide](guide#quick-start).
-
-## isClaimed
-
-`begin.isClaimed(windowName)` reports whether a window was registered via `wu.Begin` (as opposed to manual `Update()` or external probing). It is internal only: the begin module is not exposed on the public `wu` table, so mods cannot call it.
-
-From another mod, use `wu.API.IsManaged(windowName)` instead, which is true for windows claimed by `wu.Begin` or driven by `wu.Update`.
