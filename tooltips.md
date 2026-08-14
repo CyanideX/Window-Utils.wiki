@@ -17,17 +17,17 @@ ImGui.Button("Delete")
 tips.ShowDanger("This cannot be undone!")
 ```
 
-All tooltip functions check `ImGui.IsItemHovered()` internally  - call them immediately after the ImGui element they describe.
+All tooltip functions check `ImGui.IsItemHovered()` internally - call them immediately after the ImGui element they describe.
 
-> **`tooltipsEnabled` setting:** Only `Show()` and `ShowIf()` respect the global `tooltipsEnabled` setting. All other functions (`ShowAlways`, `ShowWrapped`, `ShowTitled`, `ShowColored`, `ShowMuted`, `ShowSuccess`, `ShowDanger`, `ShowWarning`, `ShowHelp`, `ShowKeybind`, `ShowWithHint`, `ShowLines`, `ShowBullets`, `ShowColor`) always display when hovered.
+> **`tooltipsEnabled` setting:** The WindowUtils "Show Tooltips" checkbox controls whether bound controls (sliders, checkboxes, combos, etc.) show their tooltips within WU's own UI. This setting does **not** affect consumer mods - `tooltips.Show` always renders for any caller. The `alwaysShowTooltip = true` opt on controls bypasses the toggle for individual controls that must always show their tooltip.
 
 ## Configuration
 
 ### `setDefaultWidthPct(pct)`
 
-Set the default tooltip max width as a percentage of screen width. String-mode `Show` and `ShowAlways` calls use this unless overridden per-call. Default is 15%, and WindowUtils overwrites it at init with the user's `tooltipMaxWidthPct` setting, so calling this yourself can be undone by a settings change.
+Set the default tooltip max width as a percentage of screen width. `Show` and `ShowAlways` use this unless overridden per-call. Default is 15%, and WindowUtils overwrites it at init with the user's `tooltipMaxWidthPct` setting, so calling this yourself can be undone by a settings change.
 
-The width is applied against the normalized (1080p-relative) screen width, not raw pixels. It has no effect on the table form of `Show` or on any of the other variants, which use fixed pixel wrap widths or none at all.
+The width is applied against the normalized (1080p-relative) screen width, not raw pixels. It has no effect on the table form of `Show`, on `ShowWrapped` (which takes pixels), or on any styled variant.
 
 ```lua
 tips.setDefaultWidthPct(20)  -- 20% of screen width
@@ -39,27 +39,26 @@ tips.setDefaultWidthPct(20)  -- 20% of screen width
 
 ### `Show(tooltip, widthPct?)`
 
-Shows a tooltip on hover. Respects the global `tooltipsEnabled` setting. Accepts either a plain string or a structured table for rich formatting.
+Shows a tooltip on hover. Accepts a plain string or a structured `{title, bullets}` table. nil is a no-op. Always renders for any caller - consumer mods are never affected by WU's `tooltipsEnabled` setting.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| tooltip | string\|table\|nil | Plain string for text tooltip, or `{title, bullets}` table for bullet format. nil = no-op |
-| widthPct | number | Optional override for max width as screen-width percentage (string mode only). Pass `0` to disable wrapping. |
+| tooltip | string\|table\|nil | Plain string for text, or `{title, bullets}` table for bullet format. nil = no-op. |
+| widthPct | number | Optional max width as screen-width percentage (string mode only). Pass `0` to disable wrapping. |
 
 **String format:** Auto-wraps at the configured max width (default 15% of screen width). Pass `widthPct = 0` to render a single unwrapped line.
 
-**Table format:** `{title, bullets}` renders a titled bullet-point tooltip: `tooltip[1]` as a plain text line followed by a separator, then `tooltip[2]` as `ImGui.BulletText` items.
-
-The table path is an inlined variant rather than a call to `ShowBullets`, and it differs from it in two ways:
-
-- No wrapping at all. `widthPct` is ignored in table mode, and neither the title nor the bullets are wrapped, so long strings produce a very wide tooltip. Break the text yourself or use a string tooltip when the content is long.
-- Like the string path, it still respects `tooltipsEnabled`, so it renders nothing when the user has tooltips turned off. `ShowBullets` ignores that setting and always renders.
-
-Both elements are optional: a missing `tooltip[1]` skips the title and separator, and a missing `tooltip[2]` renders no bullets. `tooltip[2]` must be an array; extra keys in the table are ignored.
+**Table format:** `{title, bullets}` renders a titled bullet-point tooltip. `tooltip[1]` is a plain text header followed by a separator, `tooltip[2]` is an array rendered as `ImGui.BulletText` items. Both elements are optional. `widthPct` is ignored in table mode - break long strings yourself or use string mode for lengthy content.
 
 ```lua
 -- Plain text
 tips.Show("Save current settings")
+
+-- With explicit width (20% of screen)
+tips.Show("Save current settings", 20)
+
+-- No wrapping
+tips.Show("Save current settings", 0)
 
 -- Structured bullets
 tips.Show({
@@ -68,23 +67,42 @@ tips.Show({
 })
 ```
 
-### `ShowAlways(text, widthPct?)`
+**Conditional tooltips:** `Show` does not have a built-in condition parameter. Call it inside an `if` block:
 
-Shows a tooltip on hover regardless of the `tooltipsEnabled` setting. Text auto-wraps at the configured max width. Used for icon labels that always need explanation.
+```lua
+if someCondition then
+    tips.Show("Only shown when condition is true")
+end
+```
 
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| text | string | Tooltip text |
-| widthPct | number | Optional override for max width as screen-width percentage. Pass `0` to disable wrapping. |
+**`alwaysShowTooltip` on control opts:** Controls that accept a `tooltip` opt also accept `alwaysShowTooltip = true`, which bypasses the WU `tooltipsEnabled` setting for that specific control. By default, bound controls respect the setting; `alwaysShowTooltip = true` opts them out.
+
+```lua
+ctx:Checkbox("Enable Feature", "myKey", {
+    tooltip = "Always visible regardless of tooltip setting",
+    alwaysShowTooltip = true,
+})
+```
+
+### `ShowAlways(text, widthPct?)` *(deprecated)*
+
+> **Deprecated.** Use `tooltips.Show(text, widthPct, true)` instead. Calling this function prints a deprecation warning to the console.
+
+Equivalent to `Show(text, widthPct, true)` - renders on hover regardless of `tooltipsEnabled`.
 
 ### `ShowWrapped(text, maxWidth?)`
 
-Tooltip with text wrapping at a maximum width.
+Shows a tooltip on hover with text wrapping at a fixed pixel width. Unlike `Show`'s `widthPct` (screen-relative percentage), this takes an absolute pixel value. Respects the `tooltipsEnabled` setting.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| text | string |  - | Tooltip text |
-| maxWidth | number | 300 | Wrap width in pixels |
+| text | string | | Tooltip text. |
+| maxWidth | number | 300 | Wrap width in pixels. |
+
+```lua
+ImGui.Button("Details")
+tips.ShowWrapped("A longer description that wraps at exactly 250 pixels wide.", 250)
+```
 
 ### Styled Tooltips
 
@@ -99,7 +117,7 @@ tips.ShowTitled("Export Settings", "Saves all presets to a JSON file in the mod 
 
 ### `ShowColored(text, r, g, b, a?)`
 
-Tooltip with custom text color (RGBA 0–1, alpha defaults to 1).
+Tooltip with custom text color (RGBA 0-1, alpha defaults to 1).
 
 ### `ShowMuted(text)` / `ShowSuccess(text)` / `ShowDanger(text)` / `ShowWarning(text)`
 
@@ -111,12 +129,6 @@ Pre-colored tooltip shortcuts:
 | `ShowSuccess` | Green (0, 1, 0.7) |
 | `ShowDanger` | Red (1, 0.3, 0.3) |
 | `ShowWarning` | Yellow (1, 0.8, 0) |
-
-### Conditional Tooltips
-
-### `ShowIf(text, condition)`
-
-Shows tooltip only when `condition` is true. Delegates to `Show`, so it respects `tooltipsEnabled`, accepts the same string or table forms, and always uses the default width (there is no `widthPct` parameter).
 
 ### Info & Help Tooltips
 
@@ -167,11 +179,11 @@ ImGui.Button("Features")
 tips.ShowBullets("Supported modes:", {"Standard", "Night Vision", "Thermal"})
 ```
 
-## Color Tooltips
+### Color Tooltips
 
 ### `ShowColor(r, g, b, displayName, hex?)`
 
-Shows a color tooltip with a small swatch preview, display name, and optional hex code. Uses the `ifHovered()` guard pattern (only renders when the previous item is hovered).
+Shows a color tooltip with a small swatch preview, display name, and optional hex code.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
