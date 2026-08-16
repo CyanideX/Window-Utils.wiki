@@ -54,6 +54,7 @@ All controls are accessed via `controls.*` (or `wu.Controls.*` from external mod
 | `controls.SwatchGrid(id, colors, selectedHex, onSelect, config?)` | Color swatch grid |
 | `controls.HoldButton(id, label, opts?)` | Hold-to-confirm button |
 | `controls.ActionButton(id, label, opts?)` | Primary click + secondary hold button |
+| `controls.StatusRow(id, label, labelStyle?, actionDef?, opts?)` | Non-interactive status label with optional hold-action icon |
 | `controls.getHoldProgress(id)` | Hold progress of a hold button, or nil |
 | `controls.ShowHoldProgress(sourceId, width?, style?)` | Progress bar for another button's hold |
 | `controls.getFirstActiveHoldProgress(ids)` | Progress + source ID of first active hold |
@@ -90,7 +91,7 @@ The `controls` table aggregates every control submodule, so every control above 
 | [sliders](sliders) | SliderFloat, SliderInt, SliderDisabled, TimeSlider |
 | [drags](drags) | DragFloat, DragInt, DragFloatRow, DragIntRow, TimeDrag, Preset Colors |
 | [inputs](inputs) | InputText, InputFloat, InputInt, Checkbox, Combo, StringCombo, SearchBar, SearchBarPlain |
-| [holdbuttons](holdbuttons) | HoldButton, ActionButton, hold progress helpers |
+| [holdbuttons](holdbuttons) | HoldButton, ActionButton, StatusRow, hold progress helpers |
 | [display](display) | ProgressBar, ColorEdit4, SwatchGrid, Text*, Separator, SectionHeader, HeaderIconGlyph |
 | [layout](layout) | Row, MultiRow, Column, BeginFillChild/EndFillChild, Panel, PanelGroup |
 | [bind](bind) | bind/unbind, all bound methods |

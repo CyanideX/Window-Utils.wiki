@@ -168,8 +168,11 @@ Row of buttons with automatic width distribution. Icon-only buttons auto-size; t
 | progressDisplay | string | Progress display mode passed to HoldButton |
 | id | string\|nil | Custom button ID (for hold buttons) |
 | elementId | string\|nil | Tutorial/bounds target ID |
+| type | string\|nil | Optional explicit slot type. When set, overrides shape-based inference. Accepted values: `"button"`, `"label"`, `"icon"`, `"hold"`, `"dynamic"`, `"progress"` |
 
 Slot type is inferred from the def, and each slot type reads a different subset of the fields above:
+
+> When `def.type` is set to a recognised value, it overrides all inference below. Omitting `type` runs the existing inference unchanged.
 
 | Slot | Condition | Notes |
 |------|-----------|-------|
@@ -185,6 +188,13 @@ ButtonRow also passes `def.warningMessage` through to `HoldButton` for `onHold` 
 c.ButtonRow({
     { icon = "Star", style = "label", color = { 1, 0.75, 0.09, 1 }, onClick = toggleFav },
     { label = lut.name, style = "active", weight = 1, onClick = select },
+})
+
+-- Status label + action button + info icon
+c.ButtonRow({
+    { type = "label", label = "My Preset", weight = 2 },
+    { label = "Apply", style = "active", onClick = apply },
+    { type = "icon", icon = IconGlyphs.InformationOutline, tooltip = "Read-only preset" },
 })
 ```
 

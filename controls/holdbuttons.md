@@ -99,6 +99,48 @@ c.ActionButton("preset_1", "My Preset", {
 })
 ```
 
+## `StatusRow(id, label, labelStyle?, actionDef?, opts?)`
+
+Non-interactive status label with an optional hold-to-confirm action icon. A named shorthand for the display-label-plus-destructive-action pattern.
+
+When `actionDef` is provided, the label occupies the remaining width after the hold icon slot. When omitted, the label fills the full row width.
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| id | string | - | Unique ID for the hold button (only used when `actionDef` is provided) |
+| label | string | - | Display text for the label slot |
+| labelStyle | string\|nil | "label" | Style name for the label slot |
+| actionDef | table\|nil | nil | Optional hold action definition (see below) |
+| opts.tooltip | string\|nil | nil | Tooltip for the label slot |
+
+**`actionDef` fields:**
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| icon | string\|nil | trash icon | Icon glyph for the hold button |
+| style | string | "danger" | Hold button style |
+| duration | number | 1.0 | Hold duration in seconds |
+| onHold | function\|nil | nil | Callback on hold completion |
+
+The hold button registers under `id .. "_action"`. Pass that ID to `resetHoldState` if you need to clear it manually.
+
+```lua
+-- Label only (no action)
+c.StatusRow("preset_status", "My Preset", "label")
+
+-- Label with hold-to-delete action
+c.StatusRow("preset_status", "My Preset", nil, {
+    icon = IconGlyphs.TrashCanOutline,
+    duration = 1.5,
+    onHold = function() deletePreset() end,
+})
+
+-- Custom label style and tooltip
+c.StatusRow("preset_status", "Read-only Preset", "statusbar", nil, {
+    tooltip = "This preset cannot be modified",
+})
+```
+
 ## Hold Progress Helpers
 
 ### `getHoldProgress(id)`

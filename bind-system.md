@@ -533,6 +533,15 @@ c:ToggleButtonRow({
 })
 ```
 
+```lua
+-- Mixed row: non-interactive label + toggle buttons
+c:ToggleButtonRow({
+    { type = "label", label = "View:", style = "label", width = 60 },
+    { key = "showLabels", icon = IconGlyphs.Label, tooltip = "Show labels" },
+    { key = "showIcons",  icon = IconGlyphs.Image, tooltip = "Show icons" },
+})
+```
+
 **Parameters:**
 
 | Parameter | Type | Description |
@@ -548,8 +557,11 @@ c:ToggleButtonRow({
 | `icon` | string or nil | Icon glyph for the button face. |
 | `label` | string or nil | Text label (used if no icon). Falls back to key. |
 | `weight` | number or nil | Flex weight for proportional sizing (default 1). |
+| `type` | string\|nil | Optional. When set to `"label"`, renders a non-interactive display element instead of a toggle button. When set to `"icon"`, renders a fixed-width icon-only display slot. Omitting `type` preserves existing toggle behavior. |
 | `tooltip` | string or nil | Tooltip shown on hover. |
 | `onChange` | function or nil | Callback: `onChange(newValue)`. Fires on click and on right-click reset. |
+
+Defs with `type = "label"` render as non-interactive display elements at the flex-distributed width for that slot - no toggle state, no click handler. Defs with `type = "icon"` render as fixed-width icon-only display slots. Both are optional: omitting `type` preserves the standard toggle behavior for that slot.
 
 **Returns:** nothing. Read `data[def.key]` for each button's state. No-op when `defs` is empty. This method does not participate in search dimming.
 
