@@ -167,6 +167,8 @@ Search input with a magnify icon prefix. Integrates with the search module for f
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | state | table\|nil | - | SearchState. Returns `""` and renders nothing when nil |
+| opts.searchIcon | string\|nil | nil | Icon glyph or `IconGlyphs` key shown when no query is active. Overrides the default magnify glyph |
+| opts.clearIcon | string\|nil | nil | Icon glyph or `IconGlyphs` key shown when a query is active. Overrides the default MagnifyClose glyph |
 | opts.cols | number\|nil | 12 | Grid columns for the input width |
 | opts.width | number\|nil | nil | Total control width in pixels. Icon width plus 4px spacing is subtracted for the input. Overrides `cols` |
 | opts.elementId | string\|nil | nil | Tutorial/bounds target ID |
@@ -174,6 +176,8 @@ Search input with a magnify icon prefix. Integrates with the search module for f
 **Returns:** `string` - the query text after this frame's edits
 
 The input is fixed at 256 characters. `opts.placeholder` is accepted by callers but never read here, so it has no effect. Use `SearchBarPlain` if you want placeholder text. The icon tooltip is hardcoded to "Search settings" / "Clear search".
+
+The input border changes to indicate focus state automatically: blue border on hover, green border and background when the field has keyboard focus. No extra configuration is needed.
 
 `opts.elementId` is only honoured while bounds reporting is active; unlike other controls it does not fall back to click-target checking.
 
@@ -188,11 +192,13 @@ Search input with inline placeholder text via `InputTextWithHint`. No icon prefi
 | state | table\|nil | - | SearchState. Returns `""` and renders nothing when nil |
 | opts.placeholder | string | "Search..." | Hint text shown while the query is empty |
 | opts.maxLength | number | 256 | Max characters |
-| opts.clearIcon | boolean | false | Show a clickable clear icon prefix while the query is non-empty |
+| opts.clearIcon | boolean\|string | false | `true` = show default close icon; a string is treated as a glyph or `IconGlyphs` key override AND enables the clear button |
 | opts.cols | number\|nil | 12 | Grid columns for the input width |
 | opts.width | number\|nil | nil | Total control width in pixels. Overrides `cols`. Icon width is subtracted only when the clear icon is showing |
 
 **Returns:** `string` - the query text after this frame's edits
+
+The input border changes to indicate focus state automatically: blue border on hover, green border and background when the field has keyboard focus. No extra configuration is needed.
 
 `opts.elementId` is not supported here.
 

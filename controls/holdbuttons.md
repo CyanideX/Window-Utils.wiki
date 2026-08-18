@@ -155,21 +155,51 @@ Renders a progress bar showing another button's hold state. Use with `progressDi
 
 ### `getFirstActiveHoldProgress(ids)`
 
-Return the progress and source ID of the first actively-held button from a list.
+Returns the progress and source ID of the first actively-held button. Accepts a single ID string or an array of IDs.
 
-**Returns:** `number|nil, string|nil` - progress 0-1 and source ID, or nil if none active
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| ids | string \| string[] | Single button ID or array of IDs to check |
+
+**Returns:** `number|nil, string|nil` - progress fraction (0-1) and source button ID, or `nil, nil` if none are held
+
+```lua
+-- Single ID form
+local progress, sourceId = c.getFirstActiveHoldProgress("my_hold_btn")
+
+-- Array form
+local progress, sourceId = c.getFirstActiveHoldProgress({ "hold_a", "hold_b", "hold_c" })
+if progress then
+    print("Button " .. sourceId .. " at " .. string.format("%.0f%%", progress * 100))
+end
+```
+
+When multiple buttons are held simultaneously, the one whose ID appears first in the array wins.
 
 ### `ShowFirstActiveHoldProgress(ids, width?, progressStyle?)`
 
-Renders a progress bar for the first active hold source in a list of button IDs.
+Renders a progress bar for the first actively-held button in a list. No-op when no button is held.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| ids | string[] | - | Array of button IDs to check |
-| width | number\|nil | fill | Bar width in pixels |
+| ids | string \| string[] | - | Single button ID or array of IDs to check |
+| width | number\|nil | fill | Bar width in pixels (negative = fill) |
 | progressStyle | string\|table\|nil | "danger" | Style name, or a table mapping source IDs to style names |
 
 **Returns:** `boolean` - true if a progress bar was rendered
+
+```lua
+-- Single ID
+c.ShowFirstActiveHoldProgress("hold_btn", -1, "danger")
+
+-- Array with per-source styles
+c.ShowFirstActiveHoldProgress(
+    { "hold_a", "hold_b" }, -1,
+    { hold_a = "danger", hold_b = "warning" }
+)
+```
+
+When `progressStyle` is a table and the active source ID is not present as a key, the style falls back to `"danger"`.
 
 ### `resetHoldState(id)` / `resetAllHoldStates()`
 

@@ -126,6 +126,11 @@ The `elementId` string must be unique within your mod. It's how the tutorial eng
     next = "next_tutorial_id",       -- Optional: suggest next tutorial on last step
     trigger = { type = "manual" },   -- Optional: activation trigger
     keepWindows = { "Other##Mod" },  -- Optional: window names the hider must not hide
+    welcomeStep = {                  -- Optional: unanchored step shown before steps[1]
+        title = "Welcome Title",     --   Optional: title header
+        text = "Welcome text.",      --   Required: non-empty string
+        category = 1,               --   Optional: fires category callback like a regular step
+    },
     fadeInDuration = 0.3,            -- Optional: background fade-in seconds
     fadeOutDuration = 0.2,           -- Optional: background fade-out seconds
     onStepEnter = function(step, i)  -- Optional: called when entering each step
@@ -134,13 +139,13 @@ The `elementId` string must be unique within your mod. It's how the tutorial eng
 }
 ```
 
-`register` validates and returns a boolean. It fails (and logs) when `id` is missing or not a string, when `steps` is missing or empty, when any step lacks a string `target`, when any step has empty or missing `text`, or when `keepWindows` is present but is not a table of strings. Duplicate step targets inside one tutorial are logged but still accepted. Registering an existing id replaces the previous definition.
+`register` validates and returns a boolean. It fails (and logs) when `id` is missing or not a string, when both `steps` and `welcomeStep` are absent (either alone is sufficient), when any step has empty or missing `text`, when `welcomeStep` is present but has missing or empty `text`, or when `keepWindows` is present but is not a table of strings. Duplicate step targets inside one tutorial are logged but still accepted. Registering an existing id replaces the previous definition.
 
 ## Step Definition
 
 ```lua
 {
-    target = "elementId_string", -- Required: matches a control's elementId
+    target = "elementId_string", -- Optional: element to spotlight (omit for unanchored steps)
     text = "Explanation text.",   -- Required: shown in the tooltip popup
     title = "Step Title",         -- Optional: bold header in the tooltip
     tab = {                       -- Optional: auto-switch tab before highlighting
@@ -150,6 +155,35 @@ The `elementId` string must be unique within your mod. It's how the tutorial eng
     category = 1,                -- Optional: auto-switch category (overrides definition default)
 }
 ```
+
+Steps without a `target` are unanchored. The tooltip centers on the window (or screen) and no spotlight or dim cutout is drawn. This is useful for context or transition text between anchored steps.
+
+### Welcome Step
+
+An optional unanchored step prepended before the regular steps array. Define it via the `welcomeStep` field on the tutorial definition:
+
+```lua
+tutorial.register({
+    id = "my_tutorial",
+    welcomeStep = {
+        title = "Getting Started",
+        text = "This tutorial will walk you through the main controls. Click Start to begin.",
+        category = "controls",
+    },
+    steps = {
+        { target = "main_slider", text = "Drag this slider." },
+        { target = "apply_btn", text = "Click Apply." },
+    },
+})
+```
+
+- `welcomeStep` is independent of the `steps` array. You can add it to an existing tutorial without reordering or renumbering steps.
+- `welcomeStep.text` is required (non-empty string). `welcomeStep.title` and `welcomeStep.category` are optional.
+- The welcome step is treated as logical step 0. `getCurrentStep` returns 0 while it is active.
+- The tutorial popup centers on screen during the welcome step. There is no spotlight or dim area cutout.
+- Dim and blur behave identically to anchored steps.
+- Navigation buttons show **Skip** (hold to dismiss) and **Start** (advances to step 1). When `steps` is empty, **Start** is replaced by **Close** (marks complete + stops).
+- `goToStep(tutorialId, 0)` navigates back to the welcome step when one is present.
 
 ---
 
@@ -375,13 +409,13 @@ Additionally, active tutorials monitor their group's windows each frame. If the 
 |----------|---------|-------------|
 | `start(tutorialId)` | `boolean` | Begin a tutorial |
 | `stop(tutorialId)` | - | End a tutorial (fade-out, mark completed) |
-| `goToStep(tutorialId, index)` | - | Jump to a specific step (1-based) |
+| `goToStep(tutorialId, index)` | - | Jump to a specific step. Pass 0 for the welcome step when present; otherwise 1-based |
 
 `start` returns false when another tutorial is already active, when the id is not registered, when the tutorial's group is disabled, or when the group's windows are all offscreen. Note that it returns `true` in every other case, including when the calling mod has no visible window.
 
 `stop` only acts on the tutorial matching `tutorialId`, and is a no-op if that tutorial is already fading out. It marks the tutorial completed even when the user skipped it.
 
-`goToStep` is a no-op unless the given tutorial is the active one. An out-of-range index is logged and clamped to `[1, #steps]`.
+`goToStep` is a no-op unless the given tutorial is the active one. Pass `0` to navigate back to the welcome step when one is present. An out-of-range index is logged and clamped to `[0, #steps]` when `welcomeStep` is present, or `[1, #steps]` otherwise.
 
 ### Queries
 

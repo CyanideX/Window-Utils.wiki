@@ -107,7 +107,16 @@ Icon-only mode uses custom draw-list rendering with a vertical glyph nudge for b
 | opts.tooltip | string\|nil | label | Tooltip when truncated or icon mode |
 | opts.color | string\|table\|nil | nil | Text color in text mode (preset name or {r,g,b,a}) |
 | opts.iconColor | string\|table\|nil | nil | Glyph color in icon-only mode (preset name or {r,g,b,a}) |
+| opts.displayMode | string | "text" | Display mode: `"text"` (adaptive text/icon), `"iconText"` (icon + label side by side), `"icon"` (always icon-only). Unrecognized values default to `"text"` |
+| opts.linkGroup | string\|nil | nil | Non-empty group name. All `DynamicButton` instances sharing the same `linkGroup` switch to icon-only together the frame any one of them goes below its `iconThreshold` |
 | opts.elementId | string\|nil | nil | Tutorial/bounds target ID |
+
+**Display modes:**
+- `"text"` - the existing adaptive behavior: full label at normal widths, truncated with "..." when narrower, icon-only when below `iconThreshold`
+- `"iconText"` - shows the icon glyph and label text side by side; falls back to icon-only when width drops below `iconThreshold`; the label is truncated to fit and shown in full via tooltip when clipped
+- `"icon"` - always icon-only regardless of available width
+
+**Link groups:** All buttons sharing the same non-empty `linkGroup` string switch to icon-only simultaneously the frame any one of them is narrow enough to trigger icon-only mode. `nil`, empty string, or non-string values disable the group behavior.
 
 **Returns:** `boolean` - true if clicked
 
@@ -163,9 +172,11 @@ Row of buttons with automatic width distribution. Icon-only buttons auto-size; t
 | onClick | function\|nil | Click callback |
 | onHold | function\|nil | Hold callback (turns into HoldButton) |
 | holdDuration | number | Hold duration (default 2.0) |
-| progressFrom | string\|nil | Show progress from another button's hold |
-| progressStyle | string | Progress bar style (default "danger") |
+| progressFrom | string\|string[]\|nil | Show hold progress from another button's hold state. **Merged bar:** when consecutive slots share the same string source ID and that source is held, they collapse into a single progress bar spanning their combined width. **Array form:** a `string[]` renders one bar for the first actively-held source in the list; non-contiguous or foreign-row IDs fall back to the first ID with a log warning |
+| progressStyle | string\|table | Progress bar style name (default `"danger"`). A table keyed by source button ID selects a per-source style; unmapped sources fall back to `"danger"`. Only the table form is meaningful with array `progressFrom` |
 | progressDisplay | string | Progress display mode passed to HoldButton |
+| linkGroup | string\|nil | Non-empty group name passed to `DynamicButton` for synchronized icon mode switching across the row |
+| displayMode | string\|nil | Display mode passed to `DynamicButton`: `"text"`, `"iconText"`, or `"icon"` |
 | id | string\|nil | Custom button ID (for hold buttons) |
 | elementId | string\|nil | Tutorial/bounds target ID |
 | type | string\|nil | Optional explicit slot type. When set, overrides shape-based inference. Accepted values: `"button"`, `"label"`, `"icon"`, `"hold"`, `"dynamic"`, `"progress"` |
@@ -177,7 +188,7 @@ Slot type is inferred from the def, and each slot type reads a different subset 
 | Slot | Condition | Notes |
 |------|-----------|-------|
 | HoldButton | `onHold` set and not soft-disabled | Reads `id`, `holdDuration`, `style`, `progressDisplay`. Ignores `color`, `height`, `elementId` |
-| DynamicButton | both `label` and `icon` set | Reads `style`, `height`, `tooltip`, `elementId`. Ignores `color` and `truncatedTooltip` |
+| DynamicButton | both `label` and `icon` set | Reads `style`, `height`, `tooltip`, `elementId`, `linkGroup`, `displayMode`. Ignores `color` and `truncatedTooltip` |
 | Icon-only | `icon` set, no `label`, no `weight` | Reads `color`, `hoverIcon`, `hoverColor`, `height` |
 | Plain label | anything else | Reads `color`, `height`, `truncatedTooltip`. Label is truncated to the allocated width |
 
@@ -195,6 +206,18 @@ c.ButtonRow({
     { type = "label", label = "My Preset", weight = 2 },
     { label = "Apply", style = "active", onClick = apply },
     { type = "icon", icon = IconGlyphs.InformationOutline, tooltip = "Read-only preset" },
+})
+
+-- Merged progress bar: hold button collapses two adjacent slots into one bar
+c.ButtonRow({
+    { label = "Delete", style = "danger", holdDuration = 1.5,
+      id = "del_src", progressDisplay = "external",
+      onHold = function() deleteItem() end,
+      onClick = function() notify("Hold to confirm") end },
+    { type = "label", label = "Item Name", style = "label", weight = 1,
+      progressFrom = "del_src", progressStyle = "danger" },
+    { label = "Edit", style = "inactive", onClick = editItem,
+      progressFrom = "del_src", progressStyle = "danger" },
 })
 ```
 
@@ -223,7 +246,7 @@ Multi-button layout with two modes: **flow** (natural-width wrapping) and **grid
 - **Flow mode** (default): natural text width, wrapping on overflow
 - **Grid mode** (when `opts.columns` or `opts.minWidth` is set): even-width columns
 
-**Button definition fields:** Same format as ButtonRow (label, icon, style, height, disabled, tooltip, color, hoverIcon, hoverColor, onClick, onHold, holdDuration, progressFrom, progressStyle, progressDisplay, id, elementId). Buttons with both `label` and `icon` render as DynamicButtons with adaptive content based on cell width.
+**Button definition fields:** Same format as ButtonRow (label, icon, style, height, disabled, tooltip, color, hoverIcon, hoverColor, onClick, onHold, holdDuration, progressFrom, progressStyle, progressDisplay, id, elementId, linkGroup, displayMode). Buttons with both `label` and `icon` render as DynamicButtons with adaptive content based on cell width.
 
 Two ButtonRow fields behave differently here:
 
