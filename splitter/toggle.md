@@ -59,7 +59,7 @@ Use `setToggleAnimate(id, enabled)` to change animation after creation, and `spl
 
 `opts.expandDuration` and `opts.expandEasing` used to configure a separate constraint animation. They are still forwarded internally but nothing reads them, so setting them does nothing. The smooth transition comes from `getExpandSizePx` following the toggle's own animation instead.
 
-> **Automatic persistence:** When no `persist` option is set and the consumer mod calls `Update(windowName)`, toggle state automatically persists across sessions via the layout cache. No extra code needed. The explicit `persist`/`windowName` system takes priority when present. Setting `persist` without `windowName` disables both paths, so nothing is stored or restored.
+> **Automatic persistence:** When no `persist` option is set, toggle state automatically persists across sessions via the layout cache, saved under the window it's drawn in (`WindowUtils.Begin` sets it; with a plain `ImGui.Begin`, call `Update(windowName)` before the content). No extra code needed. The explicit `persist`/`windowName` system takes priority when present. Setting `persist` without `windowName` disables both paths, so nothing is stored or restored.
 
 **Returns:** `boolean` - current open state
 

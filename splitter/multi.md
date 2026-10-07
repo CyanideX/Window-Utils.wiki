@@ -72,9 +72,11 @@ When `anchored` is true, the panel keeps its current pixel size when the window 
 
 ## Automatic Persistence
 
-All multi-splitter breakpoints automatically persist across sessions when the consumer mod calls `Update(windowName)`. No extra code is needed. The layout cache saves breakpoint positions when the user releases a divider (and when a layout is reset), and restores them on next load.
+All multi-splitter breakpoints automatically persist across sessions. No extra code is needed. The layout cache saves breakpoint positions when the user releases a divider (and when a layout is reset), and restores them on next load.
 
-`Update(windowName)` is what supplies the window context used to derive the cache key, so a splitter rendered by a mod that never calls `Update` is not persisted.
+Each splitter saves under the window it's drawn in, which also names its cache file. `WindowUtils.Begin` sets that window for everything drawn inside it. With a plain `ImGui.Begin`, call `Update(windowName)` at the top of the window, before the content: called at the end, your splitters save under whichever window ran before yours. A splitter drawn outside any window isn't persisted.
+
+Entries that older versions saved under the wrong window still restore, and move to the right file the first time they're read.
 
 Restore is skipped when the cached array length does not match the current divider count, so changing the number of core panels in a new version of your mod discards the old positions instead of applying them wrongly.
 

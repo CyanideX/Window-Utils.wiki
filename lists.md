@@ -51,6 +51,12 @@ If `renderer` or `state` is nil, a warning is logged and the function returns im
 | dragHandle | string | `"DragHorizontalVariant"` | IconGlyph name for the drag handle |
 | unhighlightDelay | number | 0.3 | Seconds before clearing activeIndex after hover exit |
 | onActiveChange | function\|nil | nil | `function(index\|nil)` called when activeIndex changes |
+| hoverDim | boolean | true | Give every other row the disabled look while one is hovered. `false` turns that off; `activeIndex` and `onActiveChange` still work |
+| selectable | boolean | false | Draw each row as a framed card, highlight `state.selectedIndex`, and select a row when its text or empty space is clicked |
+| onSelect | function\|nil | nil | `function(index)` called when a row is clicked (selectable lists only). Store the index in `state.selectedIndex` yourself, or wherever your selection lives |
+| virtualize | boolean | false | Skip the renderer for rows scrolled out of view and keep their space with an empty block of the row's last height. Works with `reorderable` and `selectable` (unlike `itemHeight`). The first frame renders every row to learn the heights; the dragged row and `scrollTarget` always render. Your renderer runs only for visible rows, so don't count on it being called for every item each frame |
+
+**Selectable rows.** The card behind each row is drawn before the row's content, so it uses the row's height from the previous frame; a row that changes height catches up one frame later. Clicks on buttons and other controls inside the row stay with those controls and don't select. Clicks during a drag-reorder don't select either. Clicks on buttons inside a row (a `DragFloatRow` or `ButtonRow` used as the row's content) go to those buttons, so give them the same `onClick` as `onSelect` if the whole row should select.
 
 **`bg` default:** in `"fill"` height mode, nil means the standard panel background and `false` means transparent. In fixed-pixel height mode there is no default background at all, so nil and false both give a transparent region. Pass an explicit `{r,g,b,a}` table if you want the same look in both modes.
 
@@ -66,6 +72,7 @@ The caller creates a plain table and passes it every frame. The module never rep
 |-------|------|-------------|
 | focusIndex | number\|nil | Focused item index. Drives the dim-everything-else effect. The module clamps it into range (and nils it when the list is empty) but never sets it, so focus selection is entirely yours |
 | scrollTarget | number\|nil | Item index to scroll into view. The module clears it once the scroll has been issued, or immediately if it is out of range |
+| selectedIndex | number\|nil | Row drawn as selected when `selectable` is on. Cleared when it's out of range |
 
 **Module-owned (module writes, you read):**
 
@@ -80,7 +87,7 @@ The module does not read anything else from `state`, so you are free to keep you
 
 ### Active Index Tracking
 
-When hovering any part of an item (including the drag handle), `activeIndex` is set immediately. When the mouse leaves, a delay timer starts (default 0.3s). If the mouse re-enters any item or a drag is active before the timer expires, the timer resets. Non-active items receive `styles.PushDragDisabled()` styling so the active item stands out.
+When hovering any part of an item (including the drag handle), `activeIndex` is set immediately. When the mouse leaves, a delay timer starts (default 0.3s). If the mouse re-enters any item or a drag is active before the timer expires, the timer resets. Non-active items receive `styles.PushDragDisabled()` styling so the active item stands out, unless `hoverDim = false`. Lists that show their own selection usually want it off, since a greyed-out selected row reads as unselected.
 
 Renderers should check `state.activeIndex` to conditionally skip their own style pushes (e.g. `PushDragColor`, `PushOutlined`) on non-active items, letting the disabled style show through:
 

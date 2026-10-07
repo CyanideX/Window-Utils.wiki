@@ -6,6 +6,12 @@ The module never auto-renders toggle buttons. Use `toggleButton()` inside your c
 
 Floating windows for detached popouts are rendered centrally by WindowUtils each frame, not at the call site. This means detached popouts persist even when their `popout()` call is inactive (e.g., the tab was switched away). No special handling is needed by the consumer.
 
+Popout ids are shared by every mod, so prefix them with your mod's name (`echo_details`, not `details`).
+
+If `content` throws, the popout catches it, prints it once to the CET console (`[WindowUtils] Popout '<id>' content error: ...`) and keeps drawing. An error in a floating panel no longer stops the rest of WindowUtils' frame. A different error prints again; a repeat of the same one doesn't.
+
+Splitters and toggles inside a popout save their layout under the window that called `popout()`, docked or floating.
+
 ## Quick Start
 
 ```lua
@@ -79,11 +85,11 @@ The floating window is drawn from the opts captured on the most recent `popout()
 - Auto-sizes the floating window height to content, ceiled to the next grid cell boundary
 - Width is user-resizable (drag to resize); `widthPercent` sets the initial and minimum width
 - Uses a two-phase approach: measures content for 1-2 frames, then locks the Panel to fill the grid-ceiled window height
-- Re-measures automatically if the user resizes width (content may reflow)
+- Re-measures automatically if the user resizes width (content may reflow) or the content grows or shrinks
 
 ### `toggle(id)`
 
-Flip the dock state. No-op if ID hasn't been rendered yet.
+Flip the dock state. Called before the first `popout()` for this id, the change is kept and applied on that first call, where it wins over `defaultDocked`.
 
 ### `drawAll()`
 
@@ -91,13 +97,13 @@ Renders floating windows for all detached popouts. Called automatically by Windo
 
 ### `setDocked(id, docked)`
 
-Set the dock state programmatically. No-op if the ID hasn't been rendered yet. Dock state is not persisted across sessions; each session starts at `defaultDocked`.
+Set the dock state programmatically. Called before the first `popout()` for this id, the state is kept and applied on that first call, where it wins over `defaultDocked`. So you can restore a saved state at startup with `setDocked` before anything draws. Dock state is not persisted across sessions by WindowUtils; each session starts at `defaultDocked` unless you set it.
 
 ### `isDocked(id)`
 
 Query the current dock state.
 
-**Returns:** `boolean` - `true` when docked, `false` when detached, and `true` for an unknown id (matching the `defaultDocked` default).
+**Returns:** `boolean` - `true` when docked, `false` when detached. For an id that hasn't rendered yet it returns what `setDocked`/`toggle` asked for, or `true` (matching the `defaultDocked` default).
 
 ### `getIcon(id)`
 
@@ -112,6 +118,8 @@ The `opts` parameter is accepted but not used.
 **Returns:** `table` - `{ type = "button", icon, tooltip, onClick }`
 
 The tooltip is derived from `isDocked()`, so it flips with the dock state alongside the icon.
+
+The same table comes back for an id on every call, with its icon and tooltip updated, so calling it every frame allocates nothing. Fields you add to it stay on it.
 
 ### `destroy(id)`
 

@@ -29,6 +29,7 @@ Render a tab bar with content callbacks.
 | id | string | - | Unique tab bar ID |
 | tabDefs | table | - | Array of tab definitions (see below) |
 | opts.flags | number | 0 | ImGuiTabBarFlags |
+| opts.onSelect | function\|nil | nil | `function(newIndex)` called when this bar's active tab changes. The bar's own version of `setOnSelect` |
 
 **Returns:** two values, `selected` (`number`, 1-based active tab index) and `changed` (`boolean`, true on any frame where the active index differs from the previous frame).
 
@@ -91,7 +92,7 @@ Get the currently selected tab index.
 
 Register a callback invoked when any tab bar's active index changes, including changes caused by `select()`. The callback receives `(barId, newIndex)`.
 
-There is one global callback, not one per bar, so a second call replaces the first. Pass nil to clear.
+There is one global callback, not one per bar, so a second call replaces the first, including another mod's. Prefer `opts.onSelect` on `bar()` for your own bars. Pass nil to clear.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|

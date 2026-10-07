@@ -93,6 +93,7 @@ The `controls` table aggregates every control submodule, so every control above 
 | [inputs](inputs) | InputText, InputFloat, InputInt, Checkbox, Combo, StringCombo, SearchBar, SearchBarPlain |
 | [holdbuttons](holdbuttons) | HoldButton, ActionButton, StatusRow, hold progress helpers |
 | [display](display) | ProgressBar, ColorEdit4, SwatchGrid, Text*, Separator, SectionHeader, HeaderIconGlyph |
+| [scrubber](scrubber) | Scrubber (seek bar with markers), FormatScrubTime |
 | [layout](layout) | Row, MultiRow, Column, BeginFillChild/EndFillChild, Panel, PanelGroup |
 | [bind](bind) | bind/unbind, all bound methods |
 
@@ -146,6 +147,7 @@ The controls module is split into focused sub-modules under `modules/controls/`:
 | `drags.lua` | DragFloat, DragInt, DragFloatRow, DragIntRow, TimeDrag |
 | `layout.lua` | Row, MultiRow, Column, BeginFillChild, EndFillChild |
 | `panels.lua` | PanelGroup, Panel |
+| `scrubber.lua` | Scrubber, FormatScrubTime |
 | `bind.lua` | bind/unbind, bindMethods |
 
 A thin aggregator at `modules/controls.lua` re-exports all sub-module APIs into a single `controls` table. No API changes for consumers: all `controls.*` calls work identically.

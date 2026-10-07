@@ -119,8 +119,9 @@ Compound control that renders multiple float drag inputs (and optionally buttons
 | width | number\|nil | nil | Fixed pixel width |
 | widthPercent | number\|nil | nil | Fixed width as percentage of display width (e.g., 5 = 5% of screen) |
 | widthFrom | string\|nil | nil | Use cached width from a button group (see `getButtonGroupWidth`) |
+| fitText | string\|nil | nil | Width of this sample text plus padding, e.g. `"0:00.0"`. Gives a column the same width in every row of a list, whatever each row shows |
 | fitLabel | boolean\|nil | nil | Auto-size width to fit the label text with padding. Needs `label` set, otherwise ignored |
-| weight | number\|nil | 1 | Flex weight for remaining space (ignored when width/widthPercent/widthFrom/fitLabel is set) |
+| weight | number\|nil | 1 | Flex weight for remaining space (ignored when width/widthPercent/widthFrom/fitText/fitLabel is set) |
 | disabled | boolean\|string\|nil | nil | Per-drag disabled style override (same values as opts.disabled) |
 | onChange | function\|nil | nil | Per-drag `(newValue, key)` callback. Takes precedence over `opts.onChange` |
 | groupId | string\|nil | nil | Group ID for width caching (elements with same groupId have widths summed) |
@@ -129,7 +130,7 @@ Compound control that renders multiple float drag inputs (and optionally buttons
 | mode | string\|nil | nil | Per-element `"delta"` override |
 | elementId | string\|nil | nil | Tutorial/bounds target ID. Only reported while bounds reporting is active |
 
-Width precedence is `width`, `widthFrom`, `widthPercent`, `fitLabel`, then flex weight. The first one present wins.
+Width precedence is `width`, `widthFrom`, `widthPercent`, `fitText`, `fitLabel`, then flex weight. The first one present wins.
 
 Consecutive elements sharing the same `progressFrom` are merged into a single progress bar spanning their combined width. A `type = "button"` element ends the run.
 
@@ -151,7 +152,9 @@ Consecutive elements sharing the same `progressFrom` are merged into a single pr
 | width | number\|nil | auto | Fixed pixel width. Default auto-sizes to the icon or label text |
 | widthPercent | number\|nil | nil | Fixed width as percentage of display width |
 | widthFrom | string\|nil | nil | Use cached width from a button group |
+| fitText | string\|nil | nil | Width of this sample text plus padding, for columns that line up across rows |
 | fitLabel | boolean\|nil | nil | Auto-size width to fit `label` with extra padding |
+| color | string\|table\|nil | nil | Text colour: a preset name from `styles.colors` (`"greyText"`, `"green"`) or `{r,g,b,a}`. Plain buttons only, not hold or disabled ones |
 | weight | number\|nil | nil | Flex weight (participates in remaining space distribution) |
 | groupId | string\|nil | nil | Group ID for width caching, read back via `widthFrom` or `getButtonGroupWidth` |
 | disabled | boolean\|string\|nil | nil | Disable the button. Falls back to `opts.disabled` |
@@ -184,7 +187,7 @@ Displays "h:MM AM/PM" format. Drag adjusts in minute increments and wraps at mid
 
 ### Element types
 
-Elements without `type` (or `type = "drag"`) are treated as drags. Elements with `type = "button"` render as buttons. Elements with `type = "int"` render as integer drags. Elements with `type = "time"` render as time-of-day drags. All elements are laid out left-to-right with `SameLine()`. Fixed-width elements (`width`, `widthFrom`, `widthPercent`, `fitLabel`) and unweighted buttons are subtracted from available space first; remaining space is divided proportionally by `weight` among weighted elements.
+Elements without `type` (or `type = "drag"`) are treated as drags. Elements with `type = "button"` render as buttons. Elements with `type = "int"` render as integer drags. Elements with `type = "time"` render as time-of-day drags. All elements are laid out left-to-right with `SameLine()`. Fixed-width elements (`width`, `widthFrom`, `widthPercent`, `fitText`, `fitLabel`) and unweighted buttons are subtracted from available space first; remaining space is divided proportionally by `weight` among weighted elements.
 
 ### Return values
 

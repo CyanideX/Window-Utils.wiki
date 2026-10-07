@@ -150,8 +150,10 @@ Row of buttons with automatic width distribution. Icon-only buttons auto-size; t
 | defs | table | - | Array of button definitions |
 | opts.gap | number | ItemSpacing.y | Gap between buttons |
 | opts.normalSpacing | boolean | false | Use standard ItemSpacing.x |
-| opts.id | string\|nil | nil | ID for min-width caching |
+| opts.id | string\|nil | nil | ID for min-width caching, and the ImGui ID scope for the row's buttons |
 | opts.elementId | string\|nil | nil | Tutorial/bounds target for the row group |
+
+**Give every row an `id` when a window has more than one.** Icon-only slots are numbered by position (`##btnrow_3`), so two rows without ids share the ids of their third, fourth, ... icons. Clicking one then goes to the other row's button, which flickers and does nothing. With `opts.id` each row's buttons live in their own ID scope.
 
 **Button definition fields:**
 
@@ -264,7 +266,7 @@ Two ButtonRow fields behave differently here:
 | opts.gap | number | ItemSpacing.y | Gap between buttons |
 | opts.justify | boolean | false | Stretch full rows to fill width (flow mode) |
 | opts.normalSpacing | boolean | false | Use standard ItemSpacing.x |
-| opts.id | string\|nil | nil | Records `frameHeight` as the min width for `getButtonRowMinWidth(id)` |
+| opts.id | string\|nil | nil | Records `frameHeight` as the min width for `getButtonRowMinWidth(id)`, and scopes the block's ImGui IDs like `ButtonRow` does |
 
 `opts.justify` only stretches rows that are followed by another row and hold more than one button, so the final (partial) row keeps natural widths.
 

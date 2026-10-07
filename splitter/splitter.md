@@ -79,4 +79,4 @@ Collapse uses a smoothstep animation.
 
 Right-clicking a multi-splitter divider opens a context menu:
 - **Reset Column/Row** - reset this splitter's breakpoints to defaults
-- **Reset All** - reset all multi-splitters to defaults
+- **Reset All** - reset every multi-splitter in the same window to its defaults (other windows and other mods keep theirs)

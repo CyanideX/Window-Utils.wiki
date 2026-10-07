@@ -62,6 +62,7 @@ Pass a table as the last argument to control per-call behavior:
 | `skip` | boolean | Skip `Update()` this frame. Window stays registered but won't snap or animate. Only the literal value `true` skips. Useful when docking or embedding. |
 | `ignored` | boolean | Mark window as permanently ignored on first call. No management, no grid snap, no browser entry. Written to disk (also sets locked). |
 | `pOpen` | boolean | Register the window as having a close button (probeOverride) without passing pOpen as an argument. Applied on the first call only, and only when no probeOverride is already stored for that window. Ignored windows skip this. |
+| `size` | `{ w, h }` | Size the window opens at the very first time. After that its saved or dragged size wins. Reuse one table rather than building it every frame |
 
 ```lua
 -- Skip grid management when docked
