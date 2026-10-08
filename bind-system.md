@@ -72,7 +72,7 @@ These fields provide default values to the bound control. If you pass the same f
 | `percent` | boolean | When true, the slider displays a percentage of the min-max range instead of the raw value. |
 | `transform` | table | A `{read, write}` table for value transformation between storage and display. `read(stored)` converts to display value, `write(displayed)` converts back. |
 | `onChange` | function | Callback fired after a value change: `onChange(newValue, key)`. Fires in addition to the global `onSave`. |
-| `alwaysShowTooltip` | boolean | When true, the tooltip is shown even without hover (used by Checkbox). |
+| `alwaysShowTooltip` | boolean | When true, the tooltip shows on hover even when `showTooltips` has turned tooltips off. |
 
 ### How Category Links to SectionHeader
 
@@ -171,6 +171,7 @@ An options table with the following fields:
 | `search` | Search instance or nil | nil | A `wu.Search` state object. When provided (along with `defs`), all bound controls automatically dim when they don't match the active search query. |
 | `defs` | table or nil | nil | The defs table mapping keys to their label, category, searchTerms, and optional field overrides. Required for search dimming and def-driven configuration. |
 | `searchTooltips` | boolean | false | When true, tooltip text from defs is included in search matching. By default only label and searchTerms are checked. |
+| `showTooltips` | boolean, function or nil | nil | `false`, or a function that returns `false`, turns off the hover tooltips of every bound control and `ToggleButtonRow` button, so a mod can follow its own "show tooltips" setting. A function is called each frame. A tooltip marked `alwaysShowTooltip` still shows. |
 
 ```lua
 local c = controls.bind(settings, defaults, saveSettings, {
@@ -207,6 +208,7 @@ All bound control methods share the same core behavior:
 - **Right-click reset**: Right-clicking resets the value to `defaults[key]` (when defaults are configured).
 - **onSave firing**: After any value change, the global `onSave` callback fires automatically.
 - **Def resolution**: If a `defs` table is configured, controls resolve missing arguments (icon, min, max, items, tooltip, format, percent, transform) from the def entry for that key.
+- **Your opts are only read**: what bind fills in (def fields, the default, row state) goes into its own table on the bind context, never into the `opts` you pass. One opts table can be shared by several controls and reused every frame.
 - **Search dimming**: When search is active, controls that don't match the query are rendered at reduced opacity. No per-control code needed. `SwatchGrid` and `ToggleButtonRow` are the exceptions; they never dim.
 
 ### c:Checkbox(label, key, opts)

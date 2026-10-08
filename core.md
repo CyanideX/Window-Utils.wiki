@@ -71,6 +71,8 @@ Align a minimum constraint so `SnapToGrid` always rounds into the valid range. U
 
 **Returns:** `number` - aligned minimum
 
+For a value of 0 or less the result is negative, which `ImGui.SetNextWindowSizeConstraints` reads as "keep the current size". If you build constraints yourself, pass 0 straight through instead of aligning it, or use `SetConstraints`, which handles this and the other edge cases for you.
+
 ### `GridAlignMax(value, windowName?)`
 
 Align a maximum constraint so `SnapToGrid` always rounds into the valid range.
@@ -86,17 +88,24 @@ Align a maximum constraint so `SnapToGrid` always rounds into the valid range.
 
 ### `SetConstraints(minW, minH, maxW, maxH, windowName?)`
 
-Grid-align all four constraint values and apply them via `ImGui.SetNextWindowSizeConstraints`. Call before `ImGui.Begin()`.
+Set the window's size limits for the next `Begin`, lined up with the grid so snapping never fights them. Call before `ImGui.Begin()`.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| minW | number | - | Minimum width in pixels |
-| minH | number | - | Minimum height in pixels |
-| maxW | number | - | Maximum width in pixels |
-| maxH | number | - | Maximum height in pixels |
+| minW | number\|nil | 0 | Minimum width in pixels. 0 or nil means no minimum |
+| minH | number\|nil | 0 | Minimum height in pixels. 0 or nil means no minimum |
+| maxW | number\|nil | none | Maximum width in pixels. nil means no maximum |
+| maxH | number\|nil | none | Maximum height in pixels. nil means no maximum |
 | windowName | string\|nil | nil | Window name for grid config lookup |
 
-Grid alignment is bypassed automatically during constraint animations for smooth interpolation.
+How the values are handled:
+
+- **With grid snapping on**, each range is widened by just under half a grid cell either way, so a size that snaps to the nearest cell still lands between your minimum and maximum.
+- **With grid snapping off** (for that window, or globally), the limits are used exactly as given.
+- **A minimum and maximum that are equal** pin that size. If the pinned size falls between grid cells, it's kept exact rather than widened, so the window doesn't flicker between two sizes.
+- **A minimum above the maximum** is lowered to the maximum.
+- **A negative value** keeps ImGui's meaning, "keep this axis at its current size". 0 never turns into one.
+- **During a constraint animation** the limits are used exactly as given, so the size moves smoothly.
 
 ```lua
 wu.SetConstraints(200, 150, 600, 800, "MyWindow")

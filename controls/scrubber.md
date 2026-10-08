@@ -2,6 +2,8 @@
 
 A seek bar like a video player's: a track with the played part filled, a playhead, diamond markers at given times, and a readout of the time under the mouse. Click or drag anywhere to seek. Pressing on a marker snaps to it and tells you which one.
 
+To show a curve above it (speed over the shot, say), put a [Graph](graph) right before it: with the same width and markers, the two line up.
+
 ## Quick Start
 
 ```lua
@@ -39,6 +41,21 @@ if marker then selectWaypoint(marker) end
 | opts.readout | boolean | true | `false` hides the hover readout |
 | opts.disabled | boolean | false | Draws dimmed and ignores the mouse |
 | opts.elementId | string\|nil | nil | Tutorial/hint/bounds target ID |
+| opts.snap | boolean | true | `false` makes markers display only: a press on one seeks to where it landed and no marker is reported |
+| opts.markerStyle | string | `"diamond"` | `"diamond"`, `"tick"` (a thin bar about two thirds of the track tall), `"line"` (full height), `"dot"`, or `"none"` (not drawn, still snapped to) |
+| opts.markerSize | number | 1 | Scales the marker: the diamond and dot size, the tick's height |
+| opts.markerWidth | number | 2 px | Thickness of `"tick"` and `"line"` markers |
+| opts.markerColor | table\|nil | pale blue | `{r, g, b, a}` for markers |
+| opts.markerColors | table[]\|nil | nil | A colour per marker, by index. Gaps fall back to `markerColor` |
+| opts.selectedColor | table\|nil | green | The selected marker |
+| opts.hoverColor | table\|nil | white | The marker under the mouse |
+| opts.trackColor | table\|nil | frame background | The bar itself |
+| opts.fillColor | table\|false\|nil | blue tint | The played part. `false` leaves it unfilled |
+| opts.border | boolean | true | `false` drops the outline, including its hover and drag highlight |
+| opts.rounding | number\|nil | frame rounding | Corner rounding of the bar |
+| opts.playheadColor | table\|nil | green | The playhead |
+| opts.playheadWidth | number | 2 | Playhead thickness |
+| opts.overlayColor | table\|nil | light grey | The overlay text |
 
 **Returns:** `number, boolean, boolean, integer|nil`
 - the new value
@@ -64,6 +81,26 @@ wasActive = active
 ```
 
 Markers are only drawn and hit-tested; the scrubber never moves them. Pass the same `markers` table every frame rather than building a new one, so nothing is allocated per frame.
+
+### Marker styles and colours
+
+Every style keeps markers at the same x, and the bar's ends are inset the same way whatever the style, so a [Graph](graph) above still lines up. The selected marker and the one under the mouse take `selectedColor` and `hoverColor` over any per-marker colour.
+
+```lua
+-- Thin ticks on a flat bar, keys colour-coded
+local SCRUB = {
+    markers = keys,
+    markerStyle = "tick",
+    markerColors = { red, nil, blue },   -- marker 2 uses markerColor
+    trackColor = { 0.11, 0.15, 0.22, 1 },
+    border = false,
+}
+
+-- Markers to look at, not to click
+local GUIDES = { markers = beats, markerStyle = "line", markerWidth = 1, snap = false }
+```
+
+Colours are `{r, g, b, a}` tables. Keep them in variables made once, not table literals in the call, so the scrubber stays free of per-frame allocations.
 
 ## `FormatScrubTime(seconds)`
 

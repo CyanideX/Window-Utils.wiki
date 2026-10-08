@@ -63,6 +63,7 @@ Pass a table as the last argument to control per-call behavior:
 | `ignored` | boolean | Mark window as permanently ignored on first call. No management, no grid snap, no browser entry. Written to disk (also sets locked). |
 | `pOpen` | boolean | Register the window as having a close button (probeOverride) without passing pOpen as an argument. Applied on the first call only, and only when no probeOverride is already stored for that window. Ignored windows skip this. |
 | `size` | `{ w, h }` | Size the window opens at the very first time. After that its saved or dragged size wins. Reuse one table rather than building it every frame |
+| `cacheKey` | string | Name of the file the window's splitter sizes, toggles and saved popouts go to, instead of one named after the title. See [Saved layout](#saved-layout) |
 
 ```lua
 -- Skip grid management when docked
@@ -71,6 +72,21 @@ if wu.Begin("Timeline", { skip = isDocked }) then ... end
 -- Permanently ignore an overlay window
 wu.Begin("##hitzone", { ignored = true })
 ```
+
+## Saved Layout
+
+Splitters, toggle panels and popouts with `persist = true` remember their sizes and states between sessions. They save to a file in `WindowUtils/data/cache/` belonging to the window they're drawn in: `wu.Begin` tells them which window that is, so everything inside saves under it, and floating popouts save under the window that owns them.
+
+By default the file is named after the window's title, lower case with only letters and digits kept: "Echo Dev" saves to `echodev.json`. That has two weak spots. A title that changes (a count in it, a rename, a translation) starts a new file and the saved sizes seem lost, and two mods whose windows share a title share a file. `cacheKey` fixes both by naming the file yourself:
+
+```lua
+local MAIN_WINDOW = { cacheKey = "mymod" }   -- saves to data/cache/mymod.json
+
+if wu.Begin(L("window_title") .. "###mymod_main", MAIN_WINDOW) then ... end
+wu.End()
+```
+
+The key goes through the same clean-up as a title, so keep it to letters and digits. Switching an existing window to a key doesn't lose anything: sizes saved under the old title are found the first time they're needed and copied into the new file.
 
 ## Window Names and Stable IDs
 

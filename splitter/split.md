@@ -35,10 +35,13 @@ Create a horizontal split (left | right) with a draggable grab bar.
 | opts.minPct | number | 0.1 | Minimum left panel fraction |
 | opts.maxPct | number | 0.9 | Maximum left panel fraction |
 | opts.grabWidth | number | ItemSpacing.x | Grab bar width in pixels |
+| opts.perDirection | boolean | false | With the same id also drawn by `vertical`, keep a separate fraction for each |
 
 **Returns:** `number` - current split fraction (0-1)
 
 **Alias:** `split.h(...)`
+
+With `perDirection`, a panel that switches between `horizontal` and `vertical` under one id comes back to whatever fraction the user left in each. `getSplitPct`, `setSplitPct` and `reset` by that id act on the direction drawn last. Two-panel splits aren't saved between sessions; for that use `multi`, which takes `perDirection` as well.
 
 ## `vertical(id, topFn, bottomFn, opts?)`
 
@@ -53,6 +56,7 @@ Create a vertical split (top / bottom) with a draggable grab bar.
 | opts.minPct | number | 0.1 | Minimum top panel fraction |
 | opts.maxPct | number | 0.9 | Maximum top panel fraction |
 | opts.grabWidth | number | ItemSpacing.x | Grab bar height in pixels |
+| opts.perDirection | boolean | false | With the same id also drawn by `horizontal`, keep a separate fraction for each |
 
 **Returns:** `number` - current split fraction (0-1)
 

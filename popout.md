@@ -54,7 +54,7 @@ Main rendering function. Call once per frame where the docked content should app
 | opts.defaultDocked | boolean | true | Initial dock state on first use |
 | opts.size | table | {width=300, height=200} | Floating window size `{width, height}` in pixels |
 | opts.widthPercent | number | nil | Width as display percentage (overrides size.width, also sets min width) |
-| opts.fitHeight | boolean | false | Auto-size height to content, snapped to next grid cell |
+| opts.fitHeight | boolean | false | Auto-size height to content, rounded up to the next grid cell when the window snaps to the grid |
 | opts.minSize | table\|nil | nil | Minimum floating window size `{width, height}` |
 | opts.maxSize | table\|nil | nil | Maximum floating window size `{width, height}` |
 | opts.flags | number\|nil | nil | Extra ImGui window flags for the floating window |
@@ -63,13 +63,35 @@ Main rendering function. Call once per frame where the docked content should app
 | opts.placeholder | function\|nil | nil | Content rendered in the placeholder when detached |
 | opts.hideWhenDetached | boolean | false | Skip placeholder entirely when detached |
 | opts.showTitle | boolean | true | Show centered title in the floating window |
-| opts.sideHandle | boolean | false | Show vertical grab handle on the left side of the floating window |
+| opts.sideHandle | boolean | false | Show vertical grab handle on the left side of the floating window. Same as `handle = "side"` |
+| opts.handle | string\|nil | nil | `"bar"`: a slim full-height bar down the left edge of the floating window. `"side"`: the grip from `sideHandle` |
+| opts.dockButton | boolean | false | A dock button inside the floating window, at the right end of the title row (or on its own row without a title) |
+| opts.persist | boolean | false | Remember docked or floating between sessions. See [Saving docked or floating](#saving-docked-or-floating) |
+| opts.onDockChange | function\|nil | nil | `function(docked)` called once whenever the panel docks or floats, whatever caused it |
+| opts.hideWithOwner | boolean | false | Stop drawing the floating window when nothing has called `popout()` for this id for a frame |
 
 **Returns:** `boolean` - current docked state (`true` = docked, `false` = detached). Same value as `isDocked(id)`, convenient when you are already calling `popout()`.
 
-**Option lifetime:** `style`, `title`, `defaultDocked`, `size`, and `icon` are read only on the first call for a given `id` and are ignored afterwards. Everything else (`content`, `bg`, `placeholder`, `widthPercent`, `fitHeight`, `minSize`, `maxSize`, `flags`, `showTitle`, `hideWhenDetached`, `sideHandle`) is re-read every frame. An invalid `style` falls back to `"panel"`.
+**Option lifetime:** `style`, `title`, `defaultDocked`, `size`, `icon` and `persist` are read only on the first call for a given `id` and are ignored afterwards. Everything else (`content`, `bg`, `placeholder`, `widthPercent`, `fitHeight`, `minSize`, `maxSize`, `flags`, `showTitle`, `hideWhenDetached`, `sideHandle`, `handle`, `dockButton`, `onDockChange`, `hideWithOwner`) is re-read every frame. An invalid `style` falls back to `"panel"`.
 
-The floating window is drawn from the opts captured on the most recent `popout()` call, so a detached popout whose call site stops running keeps rendering with its last known opts.
+The floating window is drawn from the opts captured on the most recent `popout()` call, so a detached popout whose call site stops running keeps rendering with its last known opts, unless `hideWithOwner` is set.
+
+### Saving docked or floating
+
+With `persist = true`, the popout saves whether it's docked in the same layout cache file as the window that calls `popout()`, next to that window's splitter sizes (see [Begin](begin)). The next session starts the way the user left it. The rules:
+
+- A `setDocked` or `toggle` before the first `popout()` call still wins, so you can force a state.
+- Without a saved state, `defaultDocked` applies as before.
+- It's saved when it changes, not every frame, and written to disk with the rest of the window's layout.
+- Draw the popout inside a `wu.Begin` window (or one that calls `wu.Update`) so it knows which file to use. Use the window's `cacheKey` if its title can change.
+
+### Floating extras
+
+- **`handle = "bar"`** draws a 5 px bar down the left side of the floating window, content starting just right of it. It isn't a control: pressing it is pressing the window, so dragging it moves the window the way ImGui always does. It lights up and shows a move cursor on hover.
+- **`dockButton = true`** puts a small dock button in the floating window so the user can re-dock from there. If your panel already has its own header with a dock button (`toggleButton(id)` in a `ButtonRow`), you don't need it.
+- **`hideWithOwner = true`** hides the floating window while the part of your UI that calls `popout()` isn't drawing, for example when the user switches to another tab or collapses the window. It comes back when the call does, still floating. There's one frame of slack, since mods draw in load order.
+- **The look options combine freely**, saved or not: `showTitle = false` (no title row), `bg = false` (no panel background), `flags = ImGuiWindowFlags.NoBackground` (a see-through floating window), `fitHeight`, `handle` and `dockButton`. Without a title the dock button gets a row of its own at the top right. All of them are read every frame, so you can switch them while the panel floats.
+- **`onDockChange(docked)`** fires once per change: the placeholder's dock button, the floating dock button, `toggle`, `setDocked`, all the same. A change made inside the floating window is reported in the same frame. Errors in it are caught and printed, like errors in `content`.
 
 **Background behavior:**
 - `"panel"` style: default panel background in docked, placeholder, and floating states
@@ -82,10 +104,12 @@ The floating window is drawn from the opts captured on the most recent `popout()
 - `hideWhenDetached = true`: skips placeholder entirely
 
 **fitHeight behavior:**
-- Auto-sizes the floating window height to content, ceiled to the next grid cell boundary
+- Auto-sizes the floating window height to content. With grid snapping on for the window it rounds up to the next grid cell; with it off the height is exact
 - Width is user-resizable (drag to resize); `widthPercent` sets the initial and minimum width
-- Uses a two-phase approach: measures content for 1-2 frames, then locks the Panel to fill the grid-ceiled window height
-- Re-measures automatically if the user resizes width (content may reflow) or the content grows or shrinks
+- Height is locked to the fit: once measured, the window's size constraints pin its height, so dragging the bottom edge does nothing. Turning `fitHeight` off frees it again
+- The panel always fills the window, and the height is worked out from where your content ends, so nothing changes shape while it's measured: no flicker when the window is moved, snapped or resized
+- Follows the content as it grows or shrinks, including text that rewraps when the width changes
+- Content that sizes itself to the available height (a `"fill"` list, say) has no height of its own to fit. The window stops growing rather than chasing it, so give such content a fixed height inside a fitted popout
 
 ### `toggle(id)`
 
@@ -97,7 +121,7 @@ Renders floating windows for all detached popouts. Called automatically by Windo
 
 ### `setDocked(id, docked)`
 
-Set the dock state programmatically. Called before the first `popout()` for this id, the state is kept and applied on that first call, where it wins over `defaultDocked`. So you can restore a saved state at startup with `setDocked` before anything draws. Dock state is not persisted across sessions by WindowUtils; each session starts at `defaultDocked` unless you set it.
+Set the dock state programmatically. Called before the first `popout()` for this id, the state is kept and applied on that first call, where it wins over `defaultDocked`. So you can restore a saved state at startup with `setDocked` before anything draws. Dock state is only saved between sessions with `persist = true`; otherwise each session starts at `defaultDocked` unless you set it.
 
 ### `isDocked(id)`
 
@@ -159,7 +183,7 @@ pop.popout("tools", {
 
 ### Fit Height with Display Width Percent
 
-Auto-sizes height to content (grid-snapped). Width starts at 25% of display and is user-resizable (25% is also the minimum).
+Auto-sizes height to content (to the grid when snapping is on). Width starts at 25% of display and is user-resizable (25% is also the minimum).
 
 ```lua
 pop.popout("compact", {
@@ -306,7 +330,7 @@ pop.popout("compact", {
 
 ### Side Handle
 
-Vertical grip bar on the left, content in a child window to the right.
+Vertical grip bar on the left, content beside it.
 
 ```lua
 pop.popout("tools", {
@@ -335,4 +359,23 @@ pop.popout("transport", {
         ImGui.Text("Minimal floating panel.")
     end,
 })
+```
+
+### Saved Panel with a Bar Handle
+
+Remembers docked or floating, has a slim bar to drag and its own dock button, hides with the tab that owns it, and tells you when it moves. Build the opts table once and pass the same one every frame.
+
+```lua
+local DETAILS = {
+    title = "Details",
+    persist = true,
+    handle = "bar",
+    dockButton = true,
+    hideWithOwner = true,
+    onDockChange = function(docked) settings.detailsFloating = not docked end,
+    content = drawDetails,
+}
+
+-- Inside your wu.Begin window
+pop.popout("mymod_details", DETAILS)
 ```

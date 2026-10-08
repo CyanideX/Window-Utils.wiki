@@ -10,7 +10,7 @@ A universal ImGui window management library for Cyber Engine Tweaks mods. Provid
 - **Smooth Animations** - Multiple easing functions (linear, easeIn, easeOut, easeInOut, bounce)
 - **Collapse-Safe Sizing** - Windows remember their size when collapsed/expanded
 - **Expand Panels** - Toggle panels that grow/shrink the window with three size modes
-- **Controls Library** - Styled buttons, sliders, drags, checkboxes, combos, color pickers, search, tabs, modals, notifications, drag-drop, lists
+- **Controls Library** - Styled buttons, sliders, drags, checkboxes, combos, color pickers, search, tabs, modals, notifications, drag-drop, lists, a seek bar and a graph that stacks on it
 - **Master Settings GUI** - Central control panel for all mods using WindowUtils
 - **Window Browser** - Browse, toggle, hide, and ignore all discovered CET windows
 - **Per-Window Configuration** - Override settings for individual windows
@@ -182,13 +182,13 @@ This gives you access to `SetConstraints` and per-call `Update` options but requ
 | `wu.Utils` | Shared utilities (truncation, color conversion, key state) | [utils](utils) |
 | `wu.Splitter` | Draggable panel dividers (2-panel, multi, toggle) | [splitter](splitter/splitter) |
 | `wu.Expand` | Automatic window resizing for toggle panels | [expand](expand) |
-| `wu.Tabs` | Styled tab bars with badges | [tabs](tabs) |
+| `wu.Tabs` | Styled tab bars with badges, and vertical icon tabs for narrow panels | [tabs](tabs) |
 | `wu.DragDrop` | Drag and drop utilities | [dragdrop](dragdrop) |
 | `wu.Notify` | Toast notification system | [notifications](notifications) |
 | `wu.Search` | Multi-word search state management | [search](search) |
 | `wu.Modal` | Centered popup dialogs | [modal](modal) |
-| `wu.Lists` | Scrollable item lists with drag reorder | [lists](lists) |
-| `wu.Popout` | Detachable popout windows | [popout](popout) |
+| `wu.Lists` | Scrollable item lists with drag reorder and content between rows | [lists](lists) |
+| `wu.Popout` | Detachable popout windows that can remember docked or floating | [popout](popout) |
 | `wu.IconBrowser` | Icon glyph browser | [iconbrowser](iconbrowser) |
 | `wu.Tutorial` | Step-by-step guided tutorials | [tutorial](tutorial) |
 | `wu.Hint` | Pulsing element hints | [hint](hint) |

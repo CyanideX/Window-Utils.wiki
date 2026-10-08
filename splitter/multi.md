@@ -30,6 +30,7 @@ Layout with any number of panels separated by independently draggable dividers. 
 | opts.grabWidth | number | ItemSpacing.x | Divider width in pixels |
 | opts.minPct | number | 0.05 | Minimum panel fraction (fallback) |
 | opts.defaultPcts | table\|nil | nil | Array of initial fractions per panel |
+| opts.perDirection | boolean | false | Keep a separate size for horizontal and for vertical under this one id. See [One splitter, two directions](#one-splitter-two-directions) |
 
 **Returns:** nothing. Read the current layout with `getMultiBreakpoints(id)` if you need it.
 
@@ -44,6 +45,20 @@ Layout with any number of panels separated by independently draggable dividers. 
 `opts.grabWidth`, `opts.minPct`, and `opts.defaultPcts` are read **only on the first call for a given `id`** (more precisely: on the call that creates the state). Changing them later is silently ignored.
 
 The state is discarded and rebuilt when the number of **core** panels changes, so adding or removing a core panel does re-apply `grabWidth`, `minPct`, and `defaultPcts`. Adding or removing an edge toggle changes the core count too. Calling `splitter.destroy(id)` forces a rebuild explicitly.
+
+## One Splitter, Two Directions
+
+Flipping `direction` on the same id keeps one set of breakpoints, so a layout the user sized side by side comes back stacked at the same fraction, which rarely suits both. With `perDirection = true` the id keeps one size for each direction, and each is saved:
+
+```lua
+local BESIDE = { direction = "horizontal", perDirection = true, defaultPcts = { 0.4, 0.6 } }
+local BELOW = { direction = "vertical", perDirection = true, defaultPcts = { 0.3, 0.7 } }
+
+split.multi("mymod_details", { { content = drawList }, { content = drawDetails } },
+    detailsBelow and BELOW or BESIDE)
+```
+
+Each direction is its own splitter underneath (saved as `mymod_details:h` and `mymod_details:v`), and that's also why each can have its own `defaultPcts`. Queries by the plain id (`getMultiBreakpoints`, `resetMulti`, `getMinSize`) answer for whichever direction was drawn last, and `splitter.destroy(id)` clears both. The two-panel `horizontal` and `vertical` functions take `perDirection` too.
 
 ## Panel Definition Fields
 

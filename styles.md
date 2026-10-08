@@ -109,7 +109,20 @@ styles.PushButton({
     border = true,  -- optional, adds blue border
 })
 styles.PopButton({ border = true })  -- pass same table type to pop
+
+-- Outlined tag: own border colour and width, own corner radius
+local TAG = {
+    bg = {0.06, 0.14, 0.11, 1}, hover = {0.06, 0.14, 0.11, 1}, active = {0.06, 0.14, 0.11, 1},
+    text = {0, 0.88, 0.63, 1},
+    borderColor = {0.05, 0.42, 0.32, 1},  -- turns the border on in this colour
+    borderSize = 1,                       -- default 2
+    rounding = 4,                         -- default: the theme's frame rounding
+}
+styles.PushButton(TAG)
+styles.PopButton(TAG)
 ```
+
+`PopButton` pops by which of `border`, `borderColor` and `rounding` the table has, so pop with the table you pushed. `controls.Button` and `ButtonRow` slots take the same tables as `style`.
 
 Valid names: `"active"`, `"inactive"`, `"danger"`, `"warning"`, `"update"`, `"disabled"`, `"success"`, `"statusbar"`, `"label"`, `"labelOutlined"`, `"transparent"`, `"frameless"`.
 

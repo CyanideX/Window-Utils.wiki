@@ -80,8 +80,12 @@ All controls are accessed via `controls.*` (or `wu.Controls.*` from external mod
 | `controls.ColWidth(cols, gap?, hasIcon?)` | Column grid width calculator |
 | `controls.RemainingWidth(offset?)` | Remaining available width |
 | `controls.Scaled(value)` | Scale 1080p value to current resolution |
+| `controls.Scrubber(id, value, max, opts?)` | Seek bar with markers and a playhead |
+| `controls.Graph(id, samples, opts?)` | Curve over a track with bands, markers and a playhead; lines up with a Scrubber |
 
 The `controls` table aggregates every control submodule, so every control above resolves through it. Keys reachable on it that are not documented here are internal wiring and not supported API.
+
+**Per-frame cost.** Controls drawn every frame allocate nothing of their own when called without `opts`: a missing opts table is replaced by one shared, read-only empty table rather than a new one each call. Bound controls (see [bind](bind)) keep one small table per key on the bind context for what they fill in, with or without opts. What's left is up to the caller: build defs, opts and colour tables once and reuse them, rather than writing table literals in the call.
 
 ## Sub-File Index
 
@@ -94,6 +98,7 @@ The `controls` table aggregates every control submodule, so every control above 
 | [holdbuttons](holdbuttons) | HoldButton, ActionButton, StatusRow, hold progress helpers |
 | [display](display) | ProgressBar, ColorEdit4, SwatchGrid, Text*, Separator, SectionHeader, HeaderIconGlyph |
 | [scrubber](scrubber) | Scrubber (seek bar with markers), FormatScrubTime |
+| [graph](graph) | Graph (a curve over the same track as the Scrubber) |
 | [layout](layout) | Row, MultiRow, Column, BeginFillChild/EndFillChild, Panel, PanelGroup |
 | [bind](bind) | bind/unbind, all bound methods |
 
@@ -148,6 +153,8 @@ The controls module is split into focused sub-modules under `modules/controls/`:
 | `layout.lua` | Row, MultiRow, Column, BeginFillChild, EndFillChild |
 | `panels.lua` | PanelGroup, Panel |
 | `scrubber.lua` | Scrubber, FormatScrubTime |
+| `graph.lua` | Graph |
+| `track.lua` | The x geometry Scrubber and Graph share (internal, not on `controls`) |
 | `bind.lua` | bind/unbind, bindMethods |
 
 A thin aggregator at `modules/controls.lua` re-exports all sub-module APIs into a single `controls` table. No API changes for consumers: all `controls.*` calls work identically.

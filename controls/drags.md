@@ -193,7 +193,9 @@ Elements without `type` (or `type = "drag"`) are treated as drags. Elements with
 
 `values` holds one entry per drag or time element, in order, with buttons skipped. Callers that pass `opts.state` (or use a bound row) get the same `values` table back on every frame, reused in place. Copy out what you need rather than holding the table across frames.
 
-Rows called without a state table allocate a fresh `values` table each frame, but lose hover tracking, delta accumulation, cached ImGui IDs, and `onRelease`.
+Rows called without a state table allocate a fresh `values` table each frame, and lose hover tracking, delta accumulation and `onRelease`. A row with no drag or time elements at all (a layout row of buttons) has nothing to return, so it hands back one shared empty table instead and allocates nothing.
+
+For a row drawn every frame, such as a list row, pass `opts.state`: the row then allocates nothing whatever it holds, hold buttons included. Keep one state table per row, made once.
 
 ### Color theming
 

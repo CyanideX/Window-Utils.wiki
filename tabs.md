@@ -1,6 +1,6 @@
 # Tabs
 
-Styled tab bars with badge indicators, disabled tabs, programmatic selection, and badge visual customization.
+Styled tab bars with badge indicators, disabled tabs, programmatic selection, and badge visual customization. For a narrow panel, `vertical` draws the same tabs as a column of icons down the left.
 
 ## Quick Start
 
@@ -44,8 +44,10 @@ Each entry in `tabDefs` is a table:
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | label | string | - | Tab label text |
+| icon | string\|nil | nil | Glyph or IconGlyphs name, shown by `vertical`. `bar` ignores it |
 | content | function\|nil | nil | Callback to render tab content |
 | badge | boolean\|number\|nil | nil | Badge indicator (see below) |
+| badgeColor | table\|nil | nil | `{r, g, b, a}` for the `badge = true` dot. Without it the dot is green |
 | badgeStyle | table\|nil | nil | Per-tab badge visual overrides |
 | disabled | boolean | false | Grey out, prevent selection, and skip the `content` callback |
 | tooltip | string\|nil | nil | Tooltip on tab hover |
@@ -55,7 +57,7 @@ A disabled tab renders no content at all, even when it is the selected tab (for 
 
 #### Badges
 
-- `badge = true` - small green dot indicator
+- `badge = true` - small dot indicator, green unless the tab sets `badgeColor`
 - `badge = 3` - red circle with number "3" (notification count)
 - `badge = nil` - no badge
 - `badge = 0`, `badge = false`, or any negative number - no badge, so you can pass a raw counter without guarding it
@@ -63,7 +65,7 @@ A disabled tab renders no content at all, even when it is the selected tab (for 
 
 #### Per-Tab Badge Style
 
-Override global badge appearance for a specific tab. `badgeStyle` only affects numeric badges; the `badge = true` dot is always green and ignores it.
+Override global badge appearance for a specific tab. `badgeStyle` only affects numeric badges; the `badge = true` dot ignores it and takes `badgeColor` instead.
 
 ```lua
 {
@@ -78,9 +80,45 @@ Override global badge appearance for a specific tab. `badgeStyle` only affects n
 }
 ```
 
+### `vertical(id, tabDefs, opts?)`
+
+The same tabs as a column of square icon buttons down the left, with the selected tab's content beside them. Made for a panel that gets too narrow for a row of text tabs.
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| id | string | - | Tab id. Use the same id as the panel's `bar` so the two share their selection |
+| tabDefs | table | - | The same definitions `bar` takes. Each tab shows its `icon` (or its `label` if it has none) and its `tooltip`, or its label, on hover |
+| opts.size | number | frame height + 6 px | Side of each square button |
+| opts.onSelect | function\|nil | nil | `function(newIndex)`, as for `bar` |
+
+**Returns:** `selected, changed`, as for `bar`.
+
+How it differs from `bar`:
+
+- Any badge shows as a dot in the button's top-right corner, numbers included, coloured by `badgeColor`.
+- The selected tab's content is drawn in a group to the right of the column, with a thin rule between them. `noScroll` doesn't apply; wrap the content in your own child or `Panel` if it needs to scroll.
+- A click selects at once, and so does a pending `select()`: there's no frame of delay as there is with ImGui's tab bar.
+
+**Switching between the two.** `bar` and `vertical` keep their selection in the same place, keyed by `id`. A panel can draw `bar` while it's wide and `vertical` while it's narrow, and the user's tab stays put either way. When a tab is picked in `vertical` and the panel then switches back to `bar`, ImGui's own tab bar still has its old tab open for one frame; `bar` holds the shared selection through that frame and skips the stale tab's content, so nothing flickers and `onSelect` doesn't fire twice.
+
+```lua
+local DETAILS_TABS = {
+    { label = "Position", icon = "AxisArrow", content = drawPosition },
+    { label = "Timing", icon = "ClockOutline", content = drawTiming },
+    { label = "Focus", icon = "ImageFilterCenterFocus", badge = focusSetHere,
+      badgeColor = { 0.62, 0.82, 1.0, 1.0 }, tooltip = "Focus, set here", content = drawFocus },
+}
+
+if panelWidth < 360 then
+    tabs.vertical("mymod_details", DETAILS_TABS)
+else
+    tabs.bar("mymod_details", DETAILS_TABS)
+end
+```
+
 ### `select(id, index)`
 
-Programmatically select a tab by 1-based index. Takes effect on the next frame the bar renders. Works before the bar has ever rendered (state is created on demand). The index is not validated: an out-of-range value is consumed and nothing changes.
+Programmatically select a tab by 1-based index. Takes effect on the next frame the bar renders, or at once in `vertical`. Works before the bar has ever rendered (state is created on demand). The index is not validated: an out-of-range value is consumed and nothing changes.
 
 ### `getSelected(id)`
 

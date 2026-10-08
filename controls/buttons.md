@@ -110,6 +110,8 @@ Icon-only mode uses custom draw-list rendering with a vertical glyph nudge for b
 | opts.displayMode | string | "text" | Display mode: `"text"` (adaptive text/icon), `"iconText"` (icon + label side by side), `"icon"` (always icon-only). Unrecognized values default to `"text"` |
 | opts.linkGroup | string\|nil | nil | Non-empty group name. All `DynamicButton` instances sharing the same `linkGroup` switch to icon-only together the frame any one of them goes below its `iconThreshold` |
 | opts.elementId | string\|nil | nil | Tutorial/bounds target ID |
+| opts.showTooltips | boolean\|function\|nil | nil | `false` (or a function returning `false`) turns off the truncated/icon-mode tooltip, for mods with their own tooltip setting |
+| opts.alwaysShowTooltip | boolean\|nil | nil | Show the tooltip on hover even when `showTooltips` is off |
 
 **Display modes:**
 - `"text"` - the existing adaptive behavior: full label at normal widths, truncated with "..." when narrower, icon-only when below `iconThreshold`
@@ -152,6 +154,7 @@ Row of buttons with automatic width distribution. Icon-only buttons auto-size; t
 | opts.normalSpacing | boolean | false | Use standard ItemSpacing.x |
 | opts.id | string\|nil | nil | ID for min-width caching, and the ImGui ID scope for the row's buttons |
 | opts.elementId | string\|nil | nil | Tutorial/bounds target for the row group |
+| opts.showTooltips | boolean\|function\|nil | nil | Passed to the row's `DynamicButton` slots; `false` (or a function returning `false`) turns their tooltips off |
 
 **Give every row an `id` when a window has more than one.** Icon-only slots are numbered by position (`##btnrow_3`), so two rows without ids share the ids of their third, fourth, ... icons. Clicking one then goes to the other row's button, which flickers and does nothing. With `opts.id` each row's buttons live in their own ID scope.
 

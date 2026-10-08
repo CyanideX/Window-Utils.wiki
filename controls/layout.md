@@ -242,7 +242,7 @@ Child region that fills remaining vertical space.
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | id | string | - | Child window ID (## prefix added automatically if missing) |
-| opts.footerHeight | number | 0 | Reserve space at bottom. When non-zero, one ItemSpacing.y is also reserved |
+| opts.footerHeight | number | 0 | Reserve space at bottom. When non-zero, one ItemSpacing.y is also reserved: the value in effect at the call, so spacing you pushed around the child counts |
 | opts.border | boolean | false | Show border |
 | opts.flags | number | 0 | Extra ImGui window flags (`AlwaysUseWindowPadding` is always applied) |
 | opts.bg | table\|false\|nil | subtle blue | Background color `{r,g,b,a}`. Omit for the standard panel background, pass `false` for transparent |
