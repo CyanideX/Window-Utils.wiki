@@ -60,8 +60,8 @@ Pass a table as the last argument to control per-call behavior:
 | Option | Type | Description |
 |--------|------|-------------|
 | `skip` | boolean | Skip `Update()` this frame. Window stays registered but won't snap or animate. Only the literal value `true` skips. Useful when docking or embedding. |
-| `ignored` | boolean | Mark window as permanently ignored on first call. No management, no grid snap, no browser entry. Written to disk (also sets locked). |
-| `pOpen` | boolean | Register the window as having a close button (probeOverride) without passing pOpen as an argument. Applied on the first call only, and only when no probeOverride is already stored for that window. Ignored windows skip this. |
+| `ignored` | boolean | Mark window as permanently ignored on first call. No management, no grid snap. Written to disk and also sets locked, so it's listed under Locked in the browser. |
+| `pOpen` | boolean | Accepted for older code and ignored. For a close button, pass `pOpen` as the second argument (see [Close Button](#close-button)) |
 | `size` | `{ w, h }` | Size the window opens at the very first time. After that its saved or dragged size wins. Reuse one table rather than building it every frame |
 | `cacheKey` | string | Name of the file the window's splitter sizes, toggles and saved popouts go to, instead of one named after the title. See [Saved layout](#saved-layout) |
 
@@ -90,10 +90,10 @@ The key goes through the same clean-up as a title, so keep it to letters and dig
 
 ## Window Names and Stable IDs
 
-WindowUtils supports ImGui's `###` stable ID syntax for registration. First-call setup and the registry key on the `###id` part, so a changing display label does not re-register the window or duplicate its browser entry.
+WindowUtils supports ImGui's `###` stable ID syntax. First-call setup keys on the `###id` part, so a changing display label doesn't set the window up again.
 
 ```lua
--- Registration keys on "###mywin" no matter what the label says
+-- First-call setup keys on "###mywin" no matter what the label says
 local title = string.format("Settings (%d)###mywin", count)
 if wu.Begin(title) then ... end
 wu.End()
@@ -107,8 +107,7 @@ Append a tag to any window name to control how WindowUtils handles it. Tags work
 
 | Tag | Effect | Equivalent opts |
 |-----|--------|-----------------|
-| `-wui` | Ignored - no management, no browser entry | `{ ignored = true }` |
-| `-wuo` | Close button registered (probeOverride) | `{ pOpen = true }` |
+| `-wui` | Ignored - no management, listed under Locked in the browser | `{ ignored = true }` |
 
 Tags are the preferred approach for windows using raw `ImGui.Begin`. For `wu.Begin`, opts are equivalent and don't require changing the window name.
 
@@ -116,18 +115,18 @@ Tags are the preferred approach for windows using raw `ImGui.Begin`. For `wu.Beg
 -- Raw ImGui.Begin - use tags
 ImGui.Begin("##drag-wui")                    -- ignored
 ImGui.Begin("Depth Selection##wb-wui")       -- ignored, visible title kept
-ImGui.Begin("My Panel##wb-wuo")              -- probeOverride (close button)
 
 -- wu.Begin - opts are equivalent
 wu.Begin("##drag", { ignored = true })
-wu.Begin("My Panel", { pOpen = true })
 ```
 
 Tags are detected anywhere in the name, so they compose naturally with `##` IDs. The visible title is unaffected.
 
+Older names may still carry a `-wuo` tag, which used to mark a window as having a close button. It does nothing now and can stay or go: Override All Windows never opens another mod's window, so every window's own close button works as it is.
+
 ## Close Button
 
-Pass `true` (or a boolean variable) as `pOpen` to get a close button. WindowUtils registers the window with `hasCloseButton = true` so the window browser handles it correctly.
+Pass `true` (or a boolean variable) as `pOpen` to get a close button, the same as with `ImGui.Begin`.
 
 ```lua
 local open = true
@@ -145,13 +144,11 @@ end)
 
 ## Locking Windows
 
-There is no dedicated lock function. A window becomes locked as a side effect of the calls that pin its state, so its browser entry is read-only:
+There is no dedicated lock function. Ignoring a window from code locks it too, so its browser entry is read-only:
 
 ```lua
 wu.API.IgnoreWindow("##drag")            -- ignored + locked
-wu.API.SetCloseButton("##overlay")       -- probeOverride + locked
 wu.Begin("##drag", { ignored = true })   -- ignored + locked on first call
-wu.Begin("Panel", { pOpen = true })      -- probeOverride + locked on first call
 ```
 
 Locked windows appear under the "Locked" section in the browser with all controls disabled. `ignored` additionally means the window isn't managed or tracked at all.

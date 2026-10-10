@@ -12,14 +12,21 @@ A universal ImGui window management library for Cyber Engine Tweaks mods. Provid
 - **Expand Panels** - Toggle panels that grow/shrink the window with three size modes
 - **Controls Library** - Styled buttons, sliders, drags, checkboxes, combos, color pickers, search, tabs, modals, notifications, drag-drop, lists, a seek bar and a graph that stacks on it
 - **Master Settings GUI** - Central control panel for all mods using WindowUtils
-- **Window Browser** - Browse, toggle, hide, and ignore all discovered CET windows
+- **Window Browser** - Browse, search, ignore and hide all discovered CET windows
+- **Performance Window** - What each window, scope and counter costs per frame, plus game frame times and memory
 - **Per-Window Configuration** - Override settings for individual windows
 - **Tutorial System** - Step-by-step guided tutorials with spotlight and persistence
-- **External Window Management** - Grid snap all CET windows via Window Manager plugin
+- **Override All Windows** - Grid snap every CET window, not just your own. WindowUtilsNative reads them straight from ImGui, so nothing flickers ([guide](guide#override-all-windows))
+- **WindowUtilsNative** - A small RED4ext plugin that ships with WindowUtils: the window list, a microsecond clock, game frame times and memory ([native](native))
 
 ## Installation
 
-Extract to `bin/x64/plugins/cyber_engine_tweaks/mods/WindowUtils/`. The settings window appears when the CET overlay opens.
+Extract the archive into the game folder. Two things land:
+
+- `bin/x64/plugins/cyber_engine_tweaks/mods/WindowUtils/` - the mod itself
+- `red4ext/plugins/WindowUtils/WindowUtilsNative.dll` - the native plugin, which needs [RED4ext](https://github.com/WopsS/RED4ext)
+
+The settings window appears when the CET overlay opens. WindowUtils works without the plugin: your windows still snap, animate and use every control. What you lose is anything that needs to see other mods' windows (Override All Windows, the Window Browser, hiding windows during tutorials) unless Window Manager's RedCetWM plugin is installed, plus the precise clock in the Performance window.
 
 ## Quick Start
 
@@ -62,15 +69,13 @@ wu.Begin("##overlay", { ignored = true })
 |--------|------|-------------|
 | `skip` | boolean | Temporarily skip `Update()` this frame (window stays registered). Only the literal value `true` skips |
 | `ignored` | boolean | Permanently mark as ignored (first call writes to disk) |
-| `pOpen` | boolean | Register the window as having a close button without passing `pOpen` positionally |
 
 ### Locking Windows
 
-There is no standalone lock function. Windows become locked as a side effect of the calls that pin their state:
+There is no standalone lock function. Ignoring a window locks it too:
 
 ```lua
 wu.API.IgnoreWindow("##drag")           -- ignored + locked
-wu.API.SetCloseButton("##overlay")      -- probeOverride + locked
 wu.Begin("##drag", { ignored = true })  -- ignored + locked on first call
 ```
 
@@ -82,8 +87,7 @@ Append a tag to any window name to control how WindowUtils handles it. Works wit
 
 | Tag | Effect |
 |-----|--------|
-| `-wui` | Ignored - no management, no browser entry |
-| `-wuo` | Override - window gets a close button (probeOverride) |
+| `-wui` | Ignored - no management, listed under Locked in the browser |
 
 ```lua
 -- Ignored utility overlay
@@ -94,15 +98,6 @@ ImGui.Begin("Depth Selection##wb-wui")
 ```
 
 See [begin](begin#window-tags) for details.
-
-### Close Button Detection
-
-If you pass `pOpen` (boolean) as the second arg, WindowUtils automatically registers the window with `hasCloseButton = true`:
-
-```lua
--- Detected as having a close button
-local visible, open = wu.Begin("My Panel", true, flags)
-```
 
 ### Manual Control (Advanced)
 
@@ -192,6 +187,9 @@ This gives you access to `SetConstraints` and per-call `Update` options but requ
 | `wu.IconBrowser` | Icon glyph browser | [iconbrowser](iconbrowser) |
 | `wu.Tutorial` | Step-by-step guided tutorials | [tutorial](tutorial) |
 | `wu.Hint` | Pulsing element hints | [hint](hint) |
+| `wu.Profiler` | Frame costs per window and scope, counters; the Performance window | [profiler](profiler) |
+| `wu.Native` | WindowUtilsNative's clock, game frame times, memory and Window Manager detection | [native](native) |
+| `wu.Windows` | Every CET window WindowUtils can see, read-only | [windows](windows) |
 
 ### Other Exports
 
@@ -219,18 +217,19 @@ WindowUtils/
 ├── init.lua              # Entry point and public API
 ├── data/
 │   ├── settings.json     # Master settings
-│   ├── windows.json      # Per-window overrides/hidden/ignored
+│   ├── windows.json      # Per-window hidden/ignored/locked
 │   └── window_cache.json # Cached window dimensions
-├── docs/                 # Per-module documentation
 ├── core/
 │   ├── core.lua          # Window state, grid snap, animations, constraints
 │   ├── settings.lua      # Configuration and persistence
-│   ├── external.lua      # External window management (probe, drag, snap)
+│   ├── override.lua      # Override All Windows
+│   ├── override/         # Its drag/snap tracking, and the fallback for when the live reader is off
+│   ├── parking.lua       # Where hidden windows go (10000, 10000), and what counts as hidden
 │   ├── effects.lua       # Blur, dim, grid visualization
-│   ├── discovery.lua     # Window enumeration via RedCetWM
+│   ├── discovery.lua     # Window lists from WindowUtilsNative, or Window Manager's RedCetWM
+│   ├── native.lua        # wu.Native
 │   ├── bounds.lua        # UI element bounds tracking
-│   ├── framecontext.lua  # Per-frame timing
-│   └── registry.lua      # Window metadata registry
+│   └── framecontext.lua  # Per-frame timing
 ├── modules/
 │   ├── begin.lua         # Begin/End wrapper (auto registration, update, ignore)
 │   ├── controls/         # Control sub-modules (buttons, sliders, drags, etc.)
@@ -244,18 +243,25 @@ WindowUtils/
 │   ├── search.lua        # Search state
 │   ├── tutorial.lua      # Tutorial engine
 │   ├── hint.lua          # Element hints
+│   ├── hider.lua         # Hides other windows during tutorials
+│   ├── profiler.lua      # wu.Profiler
+│   ├── windows.lua       # wu.Windows
 │   └── ...               # Other modules
 └── ui/
     ├── ui.lua            # Settings window
     ├── uidefs.lua        # Setting metadata
     ├── browser.lua       # Window browser
+    ├── profilerwindow.lua # Performance window
     └── iconwindow.lua    # Icon browser window
 ```
 
+The native plugin lives outside the mod folder, at `red4ext/plugins/WindowUtils/WindowUtilsNative.dll`.
+
 ## Optional Dependencies
 
+- **RED4ext** - Loads WindowUtilsNative, which comes with WindowUtils. It gives Override All Windows, the Window Browser and tutorial window hiding their window list, and the Performance window its microsecond clock, game frame times and memory. See [native](native)
+- **Window Manager's RedCetWM** (RED4ext plugin) - Used for the window list only when WindowUtilsNative isn't loaded
 - **BlurUtils** (CyanideX) - Background blur effects
-- **Window Manager / RedCetWM** (RED4ext plugin) - External window management and browser
 
 ## License
 

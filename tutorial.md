@@ -345,16 +345,17 @@ Clicking Continue completes the current tutorial and immediately starts the next
 
 ### Window Hider
 
-When a tutorial is active, external CET windows (discovered via Window Manager) are temporarily hidden to reduce screen clutter. Windows are moved offscreen and restored to their original positions when the tutorial ends.
+While a tutorial runs, other CET windows can be moved out of the way so the player sees just the window being explained. They go back where they were when the tutorial ends.
 
-- Requires Window Manager (RedCetWM plugin) to be installed
-- Controlled by the `tutorialHideWindows` setting (default: disabled)
-- The WindowUtils settings window is never hidden, and neither is any window whose name contains `##WindowUtils`
-- Your mod's own windows are spared when you declared them via `forMod("MyMod", { windows = ... })`, as are any names listed in the definition's `keepWindows`
-- Windows already parked at x >= 9000 are left alone (another mod owns them)
-- Windows are restored on tutorial end, skip, or overlay close
-- Hidden state is written to `data/hider_recovery.json` before anything moves, so a crash mid-tutorial is recovered on the next overlay open
-- Gracefully degrades to a no-op when Window Manager is unavailable
+- It's the **Hide Windows During Tutorials** option under Experimental (`tutorialHideWindows`, off by default)
+- It needs a window list: WindowUtilsNative, which comes with WindowUtils, or Window Manager's RedCetWM. Without one nothing is hidden and the tutorial runs as normal
+- Never hidden: the WindowUtils settings window, anything with `##WindowUtils` in its name, CET's toasts, ignored windows (other mods' chrome, like Window Switcher's taskbar), the current step's window, your mod's windows when you declared them with `forMod("MyMod", { windows = ... })`, and any names in the definition's `keepWindows`
+- Windows that are already mostly off screen are left alone: parked at 9000 or more, or less than a quarter visible
+- Windows drawn with `wu.Begin` are moved on their own next frame. Every other window is moved by name without being opened, so nothing blinks
+- Everything comes back when the tutorial finishes fading out, whether it ended, was skipped or the overlay was closed, and when a "Continue to" tutorial fails to start
+- What was hidden is written to `data/hider_recovery.json` before anything moves, so if the game closes mid-tutorial, the windows come back on the next overlay open
+
+Positions for other mods' windows come from CET's `layout.ini`, which ImGui saves a few seconds after a window moves. So a window you moved just before the tutorial started can come back where it was a few seconds earlier.
 
 The hider also nudges the current step's window: if it is collapsed it gets expanded, and if it is mostly offscreen it gets moved back into view. Both are skipped if the user re-collapses or moves the window afterwards.
 

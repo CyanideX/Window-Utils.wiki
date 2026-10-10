@@ -147,7 +147,7 @@ Check if a window is currently playing a snap animation.
 
 ### `GetExpandedSize(windowName)`
 
-Get the last known expanded (non-collapsed) size of a window.
+Get the last known expanded (non-collapsed) size of a window. For a window that's been collapsed since the game started, it's the size the window opens to, read from ImGui through WindowUtilsNative or from `layout.ini` without it.
 
 **Returns:** `number|nil, number|nil` - width, height (nil if never tracked)
 

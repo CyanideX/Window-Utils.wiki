@@ -185,9 +185,39 @@ A disabled button is drawn as a raw `ImGui.Button` under the faded style so it s
 
 Displays "h:MM AM/PM" format. Drag adjusts in minute increments and wraps at midnight. Double-click to type a time string ("1:45 PM", "13:45", "1345"). Time elements do not support `format`, `label`, `min`, `max`, `speed`, `mode`, `fitLabel`, `progressFrom`, or `progressStyle`.
 
+### Text_Definition fields (`type = "text"`)
+
+Text that only needs showing, such as a list row's name, time and value columns. A text cell is drawn straight onto the window rather than built as a button, so it costs about 2 ImGui calls where a transparent button costs 11. A row of nothing but text cells is one placeholder item, about 10 calls for five cells. Over a list of 50 rows that's the difference between a cheap list and a costly one.
+
+A text cell takes no clicks and has no hover: a click on it lands on whatever is under the row, so in a `selectable` list it selects the row. Give the cell a `tooltip` and it becomes its own item, so the tooltip can show.
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| type | string | required | Must be `"text"` |
+| label | string\|nil | nil | The text. Nil or `""` draws nothing, which makes a spacer |
+| color | string\|table\|nil | the style's text colour | Palette name (`"greyText"`) or `{r,g,b,a}` |
+| align | string\|nil | `"left"` | `"left"`, `"center"` or `"right"` in the cell, inset by the frame padding. `"center"` puts the text where a button puts its label |
+| bg | string\|table\|nil | nil | Fills the cell behind the text, for a tag |
+| rounding | number\|nil | the style's frame rounding | Corner rounding of `bg` |
+| tooltip | string\|nil | nil | Hover tooltip; makes the cell an item |
+| width, widthPercent, widthFrom, fitText, fitLabel, weight | | | Sized like a button |
+| elementId | string\|nil | nil | Tutorial/bounds target ID; makes the cell an item |
+
+Text longer than its cell is cut short with "...". A cell is as tall as a control with its text centred on that height, so a row of cells lines up with a row of buttons.
+
+```lua
+local ROW = {
+    { type = "text", label = "4", color = "greyText", fitText = "00", align = "right" },
+    { type = "text", label = "Neon turn", fitLabel = true },
+    { type = "text", weight = 1 },
+    { type = "text", label = "0:07.4", color = "greyText", fitText = "0:00.0", align = "right" },
+}
+controls.DragFloatRow(nil, "wp_row_4", ROW, { state = rowState })
+```
+
 ### Element types
 
-Elements without `type` (or `type = "drag"`) are treated as drags. Elements with `type = "button"` render as buttons. Elements with `type = "int"` render as integer drags. Elements with `type = "time"` render as time-of-day drags. All elements are laid out left-to-right with `SameLine()`. Fixed-width elements (`width`, `widthFrom`, `widthPercent`, `fitText`, `fitLabel`) and unweighted buttons are subtracted from available space first; remaining space is divided proportionally by `weight` among weighted elements.
+Elements without `type` (or `type = "drag"`) are treated as drags. Elements with `type = "button"` render as buttons. Elements with `type = "text"` are drawn as text (above). Elements with `type = "int"` render as integer drags. Elements with `type = "time"` render as time-of-day drags. All elements are laid out left-to-right with `SameLine()`. Fixed-width elements (`width`, `widthFrom`, `widthPercent`, `fitText`, `fitLabel`) and unweighted buttons are subtracted from available space first; remaining space is divided proportionally by `weight` among weighted elements.
 
 ### Return values
 

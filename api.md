@@ -98,28 +98,24 @@ Reload settings from disk (discards in-memory changes) and invalidate the grid c
 
 ## Window Registration
 
-Register windows with metadata so WindowUtils can manage them correctly during external window management. Windows with a close button (pOpen) bypass the empty-shell probe state machine.
+You don't need these. Both do nothing and are only kept so existing calls don't break. Registering a window used to tell Override All Windows about its close button; Override All never opens another mod's window now, so a close button works without it.
 
 ### `api.RegisterWindow(windowName, options)`
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | windowName | string | Window name (supports `###` stable ID syntax) |
-| options | table\|nil | `{ hasCloseButton = boolean }`. Optional, defaults to `{}` (no close button) |
+| options | table\|nil | Accepted and ignored, `hasCloseButton` included |
 
-**Returns:** `boolean` - success
-
-```lua
-api.RegisterWindow("My Window###mywin", { hasCloseButton = true })
-```
+**Returns:** `boolean` - `true`, or `false` if `windowName` isn't a non-empty string or `options` isn't a table
 
 ### `api.UnregisterWindow(windowName)`
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| windowName | string | Window name to unregister |
+| windowName | string | Window name |
 
-**Returns:** `boolean` - success
+**Returns:** `boolean` - `true`, or `false` if `windowName` isn't a non-empty string
 
 ```lua
 api.UnregisterWindow("My Window###mywin")
@@ -127,7 +123,7 @@ api.UnregisterWindow("My Window###mywin")
 
 ## Window Ignore
 
-Exclude windows from Override All Windows management. Ignored windows are skipped entirely by the external window manager (no probing, no snapping, no Begin calls).
+Keep windows out of [Override All Windows](guide#override-all-windows). An ignored window is never snapped, animated or touched in any way, and tutorials won't hide it either. Use this for chrome that has to stay put, like a taskbar.
 
 ### `api.IgnoreWindow(windowName, ignored?)`
 
@@ -156,37 +152,15 @@ end
 wu.API.IgnoreWindow("##MyModTaskbar", false)
 ```
 
-Persists to `data/windows.json`. Takes effect on the next frame (`shouldManageWindow()` returns false for ignored windows).
+Persists to `data/windows.json`. Takes effect on the next frame.
 
 ## Window Overrides
 
-### `api.SetCloseButton(windowName, value?)`
+### `api.SetCloseButton(windowName, value?)` / `api.SetProbeSkip(windowName, enabled?)`
 
-Declare whether a window has a close button (pOpen), bypassing the empty-shell probe. Also locks the window in the browser.
+Both do nothing and are only there so older mods that call them don't break. Override All Windows used to open other mods' windows to check on them, which is what these worked around: a close button that stopped working, and windows that flickered while being checked. It reads windows straight from ImGui now, so neither problem exists.
 
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| windowName | string | ImGui window name |
-| value | boolean\|nil | `true` if the window has a close button. Omitted means `true` |
-
-**Returns:** `boolean` - success (`false` only if `windowName` is not a non-empty string)
-
-```lua
-api.SetCloseButton("My Panel###mypanel")
-```
-
-### `api.SetProbeSkip(windowName, enabled?)`
-
-Skip the external probe state machine for a window. Useful for windows that misbehave when probed.
-
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| windowName | string | ImGui window name |
-| enabled | boolean\|nil | `true` to skip probing, `false` to resume. Omitted means `true` |
-
-**Returns:** `boolean` - success (`false` only if `windowName` is not a non-empty string)
-
-Both functions persist to `data/windows.json`.
+**Returns:** `boolean` - `true`, or `false` if `windowName` is not a non-empty string. Nothing is saved.
 
 ## Drag-End Callback
 
@@ -211,12 +185,15 @@ function(windowName, preDrag, postDrag)
 | Argument | Type | Description |
 |----------|------|-------------|
 | windowName | string | ImGui window name (same identifier used by WindowUtils state tracking) |
-| preDrag | table | Window geometry at drag start: `{ x, y, w, h }` |
-| postDrag | table | Window geometry at computed final position: `{ x, y, w, h }` |
+| preDrag | table | Window geometry at drag start: `{ x, y, w, h, collapsed }` |
+| postDrag | table | Window geometry at computed final position: `{ x, y, w, h, collapsed }` |
 
 **Geometry fields:**
 - `x`, `y` - window position in pixels
-- `w`, `h` - expanded window size (even when collapsed, reports the remembered expanded dimensions)
+- `w`, `h` - the size the window has when open. A collapsed window reports its open size too, never its title bar. With grid snapping on, `postDrag`'s size is the snapped size it opens to
+- `collapsed` - `true` when the window was dragged while collapsed
+
+If you save these rects to put a window back later, keep `collapsed` with them, or a window that was dragged collapsed comes back open.
 
 **Invocation timing:**
 - With grid enabled: fires after grid-snapped target position is computed, before animation starts
@@ -278,6 +255,8 @@ end
 ```
 
 Always reflects the window's actual current-frame geometry, even for windows your mod doesn't own and regardless of draw order between mods.
+
+Call it when you need it (on a click, when hiding a window), not every frame. It opens the window invisibly to read it, and if your mod happens to draw before the window's own mod, that frame the window is drawn without its background. Once is invisible; every frame it flickers.
 
 ### `api.HideWindow(windowName)`
 

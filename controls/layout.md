@@ -44,6 +44,7 @@ Horizontal row of child windows that fills available width. Uses tight horizonta
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | content | function | - | Renders child content |
+| name | string\|nil | nil | The cell's own row in the [Performance window](profiler) |
 | width | number\|nil | nil | Fixed width in pixels |
 | cols | number\|nil | nil | Width from ColWidth grid (1-12) |
 | flex | number\|nil | 1 | Proportional share of remaining space |
@@ -84,6 +85,7 @@ Region height = `rows * (frameCache.frameHeight + frameCache.itemSpacingY)`
 | span | boolean\|nil | nil | If true, single child at full region height |
 | rows | table\|nil | nil | Array of content functions for stacked rows |
 | content | function\|nil | nil | Single content function |
+| name | string\|nil | nil | The cell's own row in the [Performance window](profiler) |
 | bg | table\|nil | nil | Background color `{r,g,b,a}` |
 | border | boolean | false | Show child border |
 | flags | number | 0 | Extra ImGui window flags |
@@ -209,6 +211,7 @@ Vertical column of child windows that fills available height. Children can be fl
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | content | function | - | Renders child content |
+| name | string\|nil | nil | The slot's own row in the [Performance window](profiler) |
 | flex | number\|nil | 1 | Proportional share of remaining height |
 | height | number\|nil | nil | Fixed height (auto-adds `NoScrollbar`) |
 | auto | boolean\|nil | nil | Auto-size to content (no child window) |
@@ -222,6 +225,7 @@ An `auto` slot calls `content()` inline, directly in the parent, with no `BeginC
 
 - `bg`, `border`, and `flags` do nothing on an `auto` slot. Wrap the content in a `Panel` if you need a background or border there.
 - Height is measured from the cursor delta on the previous frame, so on the first frame the slot reports 0 height and the gap after it is suppressed. It settles on the second frame.
+- An `auto` slot that draws nothing takes no space and no gap: the slots either side of it sit one gap apart, as if it weren't there. Handy for a section that's sometimes empty, such as a panel that has been popped out.
 
 Auto heights are cached per column `id` and invalidated when the number of defs changes, so keep the def count stable across frames where you can.
 

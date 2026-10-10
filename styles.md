@@ -232,7 +232,7 @@ Returns the default styled scrollbar width in pixels: `max(6, floor(fontSize * 0
 
 `PushExternalWindow(overrideStyling, disableScrollbar)` / `PopExternalWindow(varCount, colorCount)`
 
-Push/pop style overrides for externally managed windows.
+Scrollbar styling for a window you open yourself. `disableScrollbar` hides the scrollbar; otherwise `overrideStyling` gives it WindowUtils' scrollbar look. Push before that window's `Begin`, pop after its `End`. WindowUtils doesn't apply this to other mods' windows.
 
 **Returns (Push):** `number, number` - varCount, colorCount (pass both to Pop)
 

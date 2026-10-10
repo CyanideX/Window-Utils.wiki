@@ -153,7 +153,9 @@ local w, h = wu.GetExpandedSize("My Window")
 wu.SetWindowConfig("My Window", { snapCollapsed = false })
 ```
 
-The `snapCollapsed` setting (default: `true`) controls whether collapsed windows snap when dragged. When enabled, grid snapping uses the remembered expanded size for alignment  - so the window lands on a correct grid position for when it's expanded again, not based on the narrow collapsed title bar width.
+The `snapCollapsed` setting (default: `true`) controls whether collapsed windows snap when dragged. When enabled, grid snapping uses the remembered expanded size for alignment  - so the window lands on a correct grid position for when it's expanded again, not based on the narrow collapsed title bar width. The remembered size gets snapped as well, and the window opens at that snapped size.
+
+The remembered size is never the title bar. A window that's been collapsed since the game started takes its open size from ImGui (through WindowUtilsNative), or from CET's `layout.ini` without the plugin. If something else resizes a window while it's collapsed, it gets its remembered size back when you open it.
 
 `Update()` handles all of this automatically  - no extra code needed beyond the standard call.
 
@@ -434,14 +436,7 @@ end
 
 ### Window Registration
 
-Register windows with metadata so WindowUtils can manage them correctly during external window management. Windows with a close button (pOpen) bypass the empty-shell probe state machine.
-
-```lua
-api.RegisterWindow("My Window###mywin", { hasCloseButton = true })
-api.UnregisterWindow("My Window###mywin")
-```
-
-The window name supports ImGui's `###` stable ID syntax.
+`api.RegisterWindow` and `api.UnregisterWindow` do nothing. They're only there so old calls don't break: a window's close button works under Override All Windows without registering anything. See [api](api#window-registration).
 
 ### Console Helper
 
@@ -470,6 +465,40 @@ end
 ```
 
 See [api](api#intermod-window-state) for the full function reference.
+
+
+
+
+## Override All Windows
+
+Grid snapping for every CET window, not just the ones drawn with `wu.Begin`. Drag any mod's window, let go, and it snaps (and animates, if that's on). Shift-drag axis locking and collapsed-window snapping work on them too.
+
+To turn it on in the WindowUtils settings window:
+
+1. Under Global, turn on **Enable Master Override**.
+2. Under General, turn on **Show Experimental Settings**. The experimental panel opens with a note the first time: hold **I Understand** to confirm it.
+3. Under Experimental, turn on **Override All Windows**.
+
+It needs a window list: WindowUtilsNative, which comes with WindowUtils (see [native](native)), or Window Manager's RedCetWM plugin. Without either, the settings window says "Window Plugin Not Installed".
+
+### With WindowUtilsNative
+
+The plugin reads every window straight from ImGui: where it is, its size, whether its mod drew it this frame, and whether you're dragging it. WindowUtils never opens another mod's window. It just moves it by name when you let go. So title bars, menu bars and close buttons stay exactly as the window's mod made them, nothing flickers, and a window its mod closes is let go within a frame or two.
+
+On an idle frame Override All costs one call into the plugin and nothing else. While you drag, only the window you're dragging is looked at.
+
+### Without it
+
+With only RedCetWM installed, or with a CET update whose ImGui the plugin doesn't recognise (it checks, and switches itself off rather than guess), WindowUtils has to open windows itself to read them. ImGui takes a window's look (its flags, close button and background) from whichever code opens it first each frame, and CET runs mods in a fixed order. So WindowUtils only manages windows whose mod draws before WindowUtils, and leaves the rest alone. Those just don't snap.
+
+### Keeping a window out
+
+- In the **Window Browser** (it appears next to Override All Windows once that's on), ignore it.
+- From code, `wu.API.IgnoreWindow("My Window")`, `wu.Begin(name, { ignored = true })`, or `-wui` anywhere in the window's name. See [api](api#window-ignore) and [begin](begin#window-tags).
+
+Windows parked at 9000 or more on either axis are left alone too: another mod has hidden them there.
+
+The [Performance window](profiler#native-and-override-all) shows which mode is on and how many windows are managed.
 
 
 
@@ -524,8 +553,7 @@ wu.SetDefaults({
 | `tooltipsEnabled` | boolean | true | Show tooltips |
 | `tooltipMaxWidthPct` | number | 15 | Maximum tooltip width as percentage of display width |
 | `debugOutput` | boolean | false | Print debug messages to console |
-| `overrideAllWindows` | boolean | false | Apply to all CET windows |
-| `overrideStyling` | boolean | false | Apply WindowUtils styling to overridden windows |
+| `overrideAllWindows` | boolean | false | Grid snap every CET window, see [Override All Windows](#override-all-windows) |
 | `showGuiWindow` | boolean | true | Show the WindowUtils GUI window |
 | `windowBrowserOpen` | boolean | false | Window Browser panel is open |
 | `gridFeatherEnabled` | boolean | true | Enable grid feathering |
@@ -543,12 +571,7 @@ wu.SetDefaults({
 | `fadeInDuration` | number | 0.25 | Overlay fade-in duration in seconds |
 | `fadeOutDuration` | number | 0.05 | Overlay fade-out duration in seconds |
 | `quickExit` | boolean | true | Skip fade-out when closing the overlay |
-| `probeInterval` | number | 0.5 | Seconds between window re-probes |
-| `autoRemoveEmptyWindows` | boolean | true | Auto-remove empty window shells |
-| `autoRemoveInterval` | number | 0.5 | Seconds between auto-remove checks |
-| `batchAutoRemove` | boolean | true | Check all windows at once vs round-robin |
 | `autoAdjustOnResize` | boolean | false | Re-snap windows when display resolution changes |
-| `disableScrollbar` | boolean | false | Hide scrollbars in the settings window |
 | `showExperimental` | boolean | false | Show experimental features in settings |
 | `experimentalDisclaimerShown` | boolean | false | Experimental disclaimer has been acknowledged |
 
@@ -573,7 +596,7 @@ If the user right-clicks the control, `changed` returns `true` and `value` retur
 
 ## Module Reference
 
-Detailed per-module documentation lives in the `docs/` directory. Each file covers the full API, usage patterns, and examples for that module.
+Each module has a page of its own on this wiki with its full API, usage patterns and examples.
 
 | Module | Description |
 |--------|-------------|
@@ -583,14 +606,17 @@ Detailed per-module documentation lives in the `docs/` directory. Each file cove
 | [expand](expand) | Automatic window resizing for toggle panels with sizing modes, drag-to-resize, and position anchoring |
 | [lists](lists) | Scrollable list rendering with per-item callbacks, active-index tracking, clipper optimization, and drag-drop reorder |
 | [modal](modal) | Centered modal popups with percent-based sizing, button configuration, and hold-to-confirm |
+| [native](native) | WindowUtilsNative's microsecond clock, game frame times, memory and Window Manager detection |
 | [notifications](notifications) | Screen-edge toast notifications with level-based styling, auto-dismiss, and fade-out |
 | [popout](popout) | Detachable panels that can dock inline or float in a separate window |
+| [profiler](profiler) | What each window and scope costs per frame, and the Performance window |
 | [search](search) | Search and filter system that dims non-matching controls when a query is active |
 | [splitter](splitter/splitter) | Draggable dividers for two-panel, multi-panel, and collapsible toggle layouts |
 | [styles](styles) | Push/pop style helpers for consistent ImGui theming |
 | [tabs](tabs) | Styled tab bars with badge indicators, disabled tabs, and programmatic selection |
 | [tooltips](tooltips) | Hover tooltips with styling variants, keybind hints, and multi-line support |
 | [utils](utils) | Low-level helper functions used across WindowUtils modules |
+| [windows](windows) | Every CET window WindowUtils can see, read-only |
 
 
 
