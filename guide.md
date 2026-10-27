@@ -1,6 +1,6 @@
 # WindowUtils - Developer Documentation
 
-A universal library for ImGui window management in Cyber Engine Tweaks mods. Provides grid snapping, smooth animations, styled UI controls, tooltips, and collapse-safe window sizing.
+How to use WindowUtils in your own CET mod: grid snapping, animations, collapse-safe sizing, styled controls and tooltips.
 
 
 
@@ -13,7 +13,7 @@ local wu = GetMod("WindowUtils") or ImGui
 
 ### Recommended: wu.Begin / wu.End
 
-Drop-in replacement for `ImGui.Begin`/`ImGui.End`. Handles registration, grid snap, and collapsed-state tracking automatically:
+Swap them in for `ImGui.Begin`/`ImGui.End`. Registration, grid snap and collapsed-state tracking all happen inside:
 
 ```lua
 if wu.Begin("My Window") then
@@ -22,21 +22,27 @@ end
 wu.End()
 ```
 
-No separate `Update()` call, no `RegisterWindow()`, no boilerplate. Works identically with or without WindowUtils installed (the `or ImGui` fallback).
+No `Update()` call, no `RegisterWindow()`. With the `or ImGui` fallback it still works when WindowUtils isn't installed.
 
 ### Manual: Update()
 
-`Update()` must be called between `ImGui.Begin()` and `ImGui.End()` so it can query window state. It must run every frame - including when the window is collapsed - so that collapsed windows still snap to the grid.
+If you'd rather keep `ImGui.Begin`/`ImGui.End`, call `wu.Update(name)` yourself. Grab WindowUtils without the fallback for this, since plain ImGui has no `Update`:
 
-**Critical: `Update()` must be called AFTER your content, just before `ImGui.End()`.** During shift+drag axis locking, `Update()` calls `SetWindowPos` internally. If called before content, this changes the window position without updating ImGui's internal layout cursor (set during `Begin`), causing content to render at the old position while the window frame draws at the new one. Calling `Update()` after content avoids this entirely  - content is already rendered, and the position change takes effect on the next frame's `Begin`.
+```lua
+local wu = GetMod("WindowUtils")
+```
+
+`Update()` has to run between `ImGui.Begin()` and `ImGui.End()` so it can read the window. It has to run every frame, collapsed or not, or collapsed windows won't snap.
+
+**Call `Update()` after your content, right before `ImGui.End()`.** Shift+drag axis locking makes `Update()` call `SetWindowPos`. Run it before your content and ImGui's layout cursor (set during `Begin`) still points at the old spot, so the content draws there while the frame draws at the new one. After your content, the move just lands on the next frame's `Begin`.
 
 ### Option A: Early Return (recommended)
 
-Minimal changes to the standard `if ImGui.Begin() then` pattern. Add a collapsed guard at the top, keep your content code flat:
+Keeps the usual `if ImGui.Begin() then` shape. Add a collapsed guard at the top and leave your content flat:
 
 ```lua
 if not ImGui.Begin("My Window") then
-    -- Window is collapsed  - still update for grid snapping
+    -- Collapsed, still update so it snaps
     if wu then wu.Update("My Window") end
     ImGui.End()
     return
@@ -48,11 +54,11 @@ if wu then wu.Update("My Window") end
 ImGui.End()
 ```
 
-Trade-off: `Update()` appears twice, but retrofitting an existing mod is just 4 added lines at the top.
+`Update()` shows up twice, but retrofitting an existing mod is 4 lines at the top.
 
 ### Option B: Single Call
 
-One `Update()` call, but content gets an extra indent level:
+One `Update()` call, one more indent level for your content:
 
 ```lua
 ImGui.Begin("My Window")
@@ -67,9 +73,9 @@ ImGui.End()
 
 ### AlwaysAutoResize Windows
 
-If your window uses `ImGuiWindowFlags.AlwaysAutoResize`, you **must** use Option A (early return). With Option B, the collapsed path still executes `Begin`/`End` with no content widgets between them  - `AlwaysAutoResize` sees an empty content area and can shrink its internal size target to minimum. On expand, the window starts at that minimum instead of sizing to content.
+With `ImGuiWindowFlags.AlwaysAutoResize`, use Option A. With Option B, collapsed frames still run `Begin`/`End` with nothing between them. `AlwaysAutoResize` sees an empty window and shrinks to the minimum, so the window opens back up at that size instead of fitting its content.
 
-Note: `AlwaysAutoResize` overrides `ImGui.SetWindowSize()` calls, so WindowUtils cannot grid-snap window **size**  - only **position** snapping works. If you need grid-aligned sizing, remove `AlwaysAutoResize` and let WindowUtils manage the window size.
+`AlwaysAutoResize` also overrides `ImGui.SetWindowSize()`, so WindowUtils can only snap the window's **position**, not its **size**. For grid-aligned sizes, drop the flag and let WindowUtils size the window.
 
 
 
@@ -78,21 +84,21 @@ Note: `AlwaysAutoResize` overrides `ImGui.SetWindowSize()` calls, so WindowUtils
 
 ### Update Options
 
-Override settings per-call:
+Override settings for one call:
 
 ```lua
 wu.Update("My Window", {
-    gridEnabled = true,           -- override grid on/off
-    animationEnabled = true,      -- override animation on/off
-    animationDuration = 0.3,      -- override animation speed (seconds)
-    treatAllDragsAsWindowDrag = false  -- treat all drags as window drags
+    gridEnabled = true,                -- grid on/off
+    animationEnabled = true,           -- animation on/off
+    animationDuration = 0.3,           -- animation length (seconds)
+    treatAllDragsAsWindowDrag = false  -- count any drag inside the window as moving it
 })
 ```
 
 ### Manual Grid Functions
 
 ```lua
--- Snap any value to nearest grid point
+-- Nearest grid point
 local snapped = wu.SnapToGrid(posX, "My Window")
 
 -- Align constraint values so SnapToGrid lands inside the valid range
@@ -105,59 +111,59 @@ local alignedMax = wu.GridAlignMax(value, "My Window")  -- highest value that sn
 
 ## Size Constraints
 
-Constrain window size to grid-aligned boundaries:
-
 ```lua
--- Pixel-based constraints
+-- Pixels
 wu.SetConstraints(200, 100, 800, 600, "My Window")
 
--- Percentage-based (% of display resolution)
+-- Percent of the display
 wu.SetConstraintsPct(10, 10, 50, 50, "My Window")
 ```
 
-Call before `ImGui.Begin()`. Values are automatically grid-aligned. Minimum width is measured against a 16:9-normalized display width rather than the raw width, so minimums don't balloon on ultrawide monitors. See [core](core#setconstraintspctminwpct-minhpct-maxwpct-maxhpct-windowname) for the exact conversion.
+Call these before `ImGui.Begin()`. When the window snaps to the grid, the limits are aligned so a snapped size still fits inside them. While a constraint animation runs they're exact, or the size would step a cell at a time.
+
+`SetConstraintsPct` measures minimum width against a 16:9 version of the display width, so minimums don't balloon on ultrawides. Max width uses the real width. See [core](core#setconstraintspctminwpct-minhpct-maxwpct-maxhpct-windowname) for the exact conversion.
 
 ### Constraint Animations
 
-Smoothly animate between constraint states (e.g., expanding/collapsing a panel):
+Animate between two constraint values, like a panel opening:
 
 ```lua
--- Start animation to a target value
+-- Start moving toward a target
 wu.AnimateConstraint("My Window", "maxWidth", 800, {
-    duration = 0.3,
-    easing = "easeOut",
+    duration = 0.3,      -- default 0.3
+    easing = "easeOut",  -- default "easeOut"
     initialValue = 400
 })
 
--- Each frame, get the interpolated value
+-- Every frame, get the current value
 local currentMax = wu.UpdateConstraint("maxWidth", 400, 800, isExpanded)
 
--- Check animation state
 if wu.IsConstraintAnimating("maxWidth") then ... end
 if wu.IsAnyConstraintAnimating() then ... end
 ```
+
+The property name is global, not per window, so give it something your mod owns (`"MyMod_maxWidth"`) if more than one window animates.
 
 
 
 
 ## Collapsed Window Sizing
 
-WindowUtils automatically tracks each window's expanded size and restores it when the window is un-collapsed. This prevents the common ImGui problem where collapsing and expanding a window resets its size when managing through Window Utils.
+ImGui only reports a collapsed window's title bar. WindowUtils remembers each window's open size and puts it back when the window opens again.
 
 ```lua
--- Query the remembered expanded size (even while collapsed)
+-- The remembered open size, even while collapsed
 local w, h = wu.GetExpandedSize("My Window")
 
--- Collapsed windows can still snap to grid (enabled by default)
--- Disable per-window if needed:
+-- Collapsed windows snap to the grid too (on by default). Turn it off for one window:
 wu.SetWindowConfig("My Window", { snapCollapsed = false })
 ```
 
-The `snapCollapsed` setting (default: `true`) controls whether collapsed windows snap when dragged. When enabled, grid snapping uses the remembered expanded size for alignment  - so the window lands on a correct grid position for when it's expanded again, not based on the narrow collapsed title bar width. The remembered size gets snapped as well, and the window opens at that snapped size.
+With `snapCollapsed` on (the default), a collapsed window snaps by its open size, not its narrow title bar, so it lands in the right spot for when it opens. The remembered size gets snapped too, and the window opens at that snapped size.
 
-The remembered size is never the title bar. A window that's been collapsed since the game started takes its open size from ImGui (through WindowUtilsNative), or from CET's `layout.ini` without the plugin. If something else resizes a window while it's collapsed, it gets its remembered size back when you open it.
+The remembered size is never the title bar. For a window that's been collapsed since the game started, WindowUtilsNative supplies the open size, straight from ImGui or from CET's `layout.ini` when the live reader is off. Without the plugin, WindowUtils leaves that first open alone. If something else resizes a window while it's collapsed, it gets its remembered size back when it opens.
 
-`Update()` handles all of this automatically  - no extra code needed beyond the standard call.
+`Update()` (or `wu.Begin`/`wu.End`) does all of this. There's nothing extra to call.
 
 
 
@@ -166,10 +172,10 @@ The remembered size is never the title bar. A window that's been collapsed since
 
 ### Easing Functions
 
-Available easing functions: `linear`, `easeIn`, `easeOut`, `easeInOut`, `bounce`
+`linear`, `easeIn`, `easeOut`, `easeInOut`, `bounce`
 
 ```lua
--- Apply easing to a 0-1 value (uses window's configured easing function)
+-- Run a 0-1 value through the window's easing function
 local eased = wu.ApplyEasing(t, "My Window")
 
 -- Linear interpolation
@@ -180,13 +186,13 @@ local value = wu.Lerp(startVal, endVal, t)
 
 ```lua
 if wu.IsAnimating("My Window") then
-    -- Window is mid-snap animation
+    -- Mid-snap
 end
 
-wu.CompleteAnimation("My Window")  -- skip to end
-wu.ResetWindow("My Window")       -- clear all tracking data
-wu.InvalidateGridCache()           -- clear cached grid sizes (e.g. after changing gridUnits)
-wu.InvalidateGridCache("My Window") -- clear for a specific window only
+wu.CompleteAnimation("My Window")   -- jump to the end
+wu.ResetWindow("My Window")         -- forget everything about the window
+wu.InvalidateGridCache()            -- drop cached grid sizes (e.g. after changing gridUnits)
+wu.InvalidateGridCache("My Window") -- just this window
 ```
 
 
@@ -194,7 +200,7 @@ wu.InvalidateGridCache("My Window") -- clear for a specific window only
 
 ## UI Controls
 
-Pre-styled ImGui controls with built-in tooltip support, right-click reset, and a 12-column grid layout system. Most controls accept an `opts` table for optional parameters.
+Styled ImGui controls with tooltips, right-click reset and a 12-column grid layout. Most take an `opts` table for the optional bits.
 
 ```lua
 local c = wu.Controls
@@ -204,8 +210,8 @@ local c = wu.Controls
 
 ```lua
 local width = c.ColWidth(6)              -- half width (6 of 12 columns)
-local width = c.ColWidth(4, 8, true)     -- 4 cols, 8px gap, after icon
-local width = c.RemainingWidth()         -- fill remaining space
+local width = c.ColWidth(4, 8, true)     -- 4 cols, 8px gap, after an icon
+local width = c.RemainingWidth()         -- whatever's left
 ```
 
 ### Sliders
@@ -215,7 +221,7 @@ local val, changed = c.SliderFloat(IconGlyphs.Reload, "brightness", value, 0.1, 
     format = "%.1f", cols = 8, default = 1.0, tooltip = "Brightness"
 })
 
-local val, changed = c.SliderInt(IconGlyphs.Grid3x3, "gridSize", value, 1, 10, {
+local val, changed = c.SliderInt(IconGlyphs.Grid, "gridSize", value, 1, 10, {
     default = 2, tooltip = "Grid size"
 })
 ```
@@ -230,6 +236,8 @@ local val, changed = c.Checkbox("Show Grid", settings.gridEnabled, {
 
 ### Combo/Dropdown
 
+The index is zero-based.
+
 ```lua
 local idx, changed = c.Combo(IconGlyphs.ChevronDown, "easing", currentIndex,
     {"Linear", "Ease Out", "Ease In"}, { default = 1, tooltip = "Easing function" })
@@ -242,7 +250,7 @@ local clicked = c.Button("Save", "active", width, height)
 local clicked = c.ToggleButton("Feature", isEnabled)
 local clicked = c.FullWidthButton("Reset All", "danger")
 c.DisabledButton("Unavailable")
--- Styles: "active", "inactive", "danger", "warning", "update", "disabled", "transparent"
+-- Styles: "active", "inactive", "success", "danger", "warning", "update", "disabled", "transparent"
 ```
 
 ### Color Picker
@@ -269,17 +277,17 @@ c.TextDanger("Error occurred")
 c.TextWarning("Experimental feature")
 
 c.Separator(4, 4)                -- spacing before/after
-c.SectionHeader("Section", 8, 4) -- labeled separator
+c.SectionHeader("Section", 8, 4) -- labelled separator
 ```
 
-The Controls module also provides drag controls, hold-to-confirm buttons, swatch grids, bound controls, and more. See [`controls`](controls/controls) for the full reference.
+There's more: drag controls, hold-to-confirm buttons, swatch grids, bound controls. See [`controls`](controls/controls) for all of it.
 
 
 
 
 ## Tooltips
 
-Tooltip helpers that handle `IsItemHovered()` checks internally. Call after any ImGui widget.
+Each helper checks `IsItemHovered()` itself, so call it right after the widget.
 
 ```lua
 local tips = wu.Tooltips
@@ -289,9 +297,10 @@ local tips = wu.Tooltips
 
 ```lua
 ImGui.Button("Click Me")
-tips.Show("Description")         -- respects global tooltipsEnabled setting
-tips.ShowAlways("Always visible") -- ignores tooltipsEnabled
-tips.ShowWrapped("Long text...", 300)  -- word-wrapped, max 300px
+tips.Show("Description")              -- wraps at the tooltip max width
+tips.Show("Description", 25)          -- wrap at 25% of the screen width instead
+tips.Show("Description", nil, false)  -- third arg false hides it, handy for a settings toggle
+tips.ShowWrapped("Long text...", 300) -- wrap at 300px
 ```
 
 ### Styled
@@ -300,7 +309,7 @@ tips.ShowWrapped("Long text...", 300)  -- word-wrapped, max 300px
 tips.ShowTitled("Feature Name", "Detailed explanation below")
 tips.ShowWithHint("Volume: 50%", "Right-click to reset")
 tips.ShowKeybind("Toggle Grid", "Ctrl+G")
-tips.ShowHelp("This feature does...")  -- blue [?] prefix
+tips.ShowHelp("This feature does...")  -- blue [?] in front
 ```
 
 ### Colored
@@ -320,26 +329,18 @@ tips.ShowLines({"Line 1", "Line 2", "Line 3"})
 tips.ShowBullets("Options:", {"First", "Second", "Third"})
 ```
 
-### Conditional
-
-```lua
-tips.ShowIf("Only when true", someCondition)
-```
-
 
 
 
 ## Styles
 
-Low-level style Push/Pop functions for custom ImGui styling.
+Low-level Push/Pop helpers for your own ImGui styling.
 
 ```lua
 local styles = wu.Styles
 ```
 
 ### Color Presets
-
-Access the color palette directly:
 
 ```lua
 styles.colors.green       -- {0.0, 1.0, 0.7, 1.0}
@@ -351,7 +352,7 @@ styles.colors.grey        -- {0.3, 0.3, 0.3, 1.0}
 styles.colors.transparent -- {0.0, 0.0, 0.0, 0.0}
 ```
 
-Each color family includes `hover` and `active` variants (e.g., `greenHover`, `greenActive`).
+Each color has `Hover` and `Active` versions too (`greenHover`, `greenActive`).
 
 ### Button Styles
 
@@ -361,18 +362,18 @@ styles.PushButton("active")   -- green with black text
 ImGui.Button("Go")
 styles.PopButton("active")
 
--- Available names: "active", "inactive", "danger", "warning", "update",
+-- Names: "active", "inactive", "success", "danger", "warning", "update",
 --   "disabled", "statusbar", "label", "labelOutlined", "transparent", "frameless"
 ```
 
-Each named style also has a direct Push/Pop pair (e.g., `PushButtonDanger()` / `PopButtonDanger()`). See [`styles`](styles) for the full API reference including outlined styles, text styles, drag theming, and scrollbar styling.
+Each name has its own Push/Pop pair too (`PushButtonDanger()` / `PopButtonDanger()`). See [`styles`](styles) for outlined styles, text styles, drag colors and scrollbars.
 
 
 
 
 ## Settings API
 
-Control WindowUtils settings programmatically from another mod:
+Read and change WindowUtils' settings from another mod:
 
 ```lua
 local api = wu.API
@@ -381,21 +382,21 @@ local api = wu.API
 ### Reading Settings
 
 ```lua
-local s = api.Get()            -- mutable reference to the master settings table
-print(s.gridEnabled)           -- read any setting directly
+local s = api.Get()            -- the live master settings table
+print(s.gridEnabled)
 
-local defaults = api.GetDefaults()  -- read-only defaults table
-print(defaults.gridUnits)           -- inspect default values
+local defaults = api.GetDefaults()  -- read-only defaults
+print(defaults.gridUnits)
 ```
 
-`api.Get()` returns the live settings table. Changes to it take effect immediately, but call `api.Save()` to persist them to disk.
+`api.Get()` hands you the live table. Writes take effect right away, but call `api.Save()` to keep them. Don't hold on to it across `api.Reset()`, which swaps in a fresh table.
 
-`api.GetDefaults()` returns a frozen table (writes will error). Use it to compare current values against defaults or to supply reset values.
+`api.GetDefaults()` is frozen, so writing to it throws an error. Use it to compare against defaults or to reset a value.
 
 ### Changing Settings
 
 ```lua
--- Apply one or more settings at once (validates, persists, triggers side effects)
+-- Checks each value, applies the good ones, saves
 api.Set({
     gridEnabled = true,
     animationDuration = 0.15,
@@ -403,34 +404,34 @@ api.Set({
 })
 ```
 
-`api.Set(table)` validates each key, writes valid ones to the master table, saves to disk, and handles side effects (e.g., invalidating the grid cache when `gridUnits` changes). Returns `true` if any setting was applied. Invalid keys or values are skipped with a debug message.
+`api.Set(table)` checks each value's type (and range for a few keys like `gridUnits`), applies the good ones and handles side effects like clearing the grid cache when `gridUnits` changes. It saves half a second after the last change, so calling it every frame doesn't hammer the disk. Returns `true` if any key was valid. Unknown keys are skipped quietly, bad values with a message when Debug Output is on.
 
-For direct writes to the master table, persist manually:
+For direct writes to the table, save yourself:
 
 ```lua
 local s = api.Get()
-s.blurOnOverlayOpen = true
-api.Save()                     -- persist to disk
+s.gridVisualizationEnabled = false
+api.Save()
 ```
 
 ### Reset and Reload
 
 ```lua
-api.Reset()                    -- restore all settings to defaults and save
-api.Reload()                   -- reload settings from disk (discards in-memory changes)
+api.Reset()                    -- every setting back to default, saved
+api.Reload()                   -- read settings.json and windows.json again
 ```
 
-Both functions also invalidate the grid cache so the overlay updates immediately. Values read from disk are validated on load, and invalid entries are rejected with a debug log and keep their defaults.
+Both clear the grid cache so the overlay updates straight away. Values read from disk are checked too: a bad one is logged and keeps its current value.
 
 ### Settings Window
 
 ```lua
-api.Toggle()                   -- toggle the settings window open/closed
-api.Show()                     -- open the settings window
-api.Hide()                     -- close the settings window
+api.Toggle()                   -- open or close the settings window
+api.Show()
+api.Hide()
 
 if api.IsVisible() then
-    -- settings window is currently open
+    -- settings window is open
 end
 ```
 
@@ -444,14 +445,14 @@ end
 api.Info()
 ```
 
-Prints all settings keys with their current values to the CET console, sorted alphabetically, showing the default alongside any key that has been changed. Also shows quick-reference examples for `api.Get()` and `api.Set()`.
+Prints every settings key and its value to the CET console, sorted, with the default next to any key you've changed. A couple of `api.Get()` and `api.Set()` examples go on top.
 
 
 
 
 ## Intermod Window State
 
-Other mods can query and hide/restore any WU-managed window (one drawn with `wu.Begin` or driven by `wu.Update`), not just their own. Geometry is always the real current-frame position, safe to persist directly:
+Any mod can read, hide and restore a window WindowUtils manages (drawn with `wu.Begin` or driven by `wu.Update`), not just its own:
 
 ```lua
 local api = wu.API
@@ -464,7 +465,9 @@ if api.IsManaged("Some Other Mod's Window") then
 end
 ```
 
-See [api](api#intermod-window-state) for the full function reference.
+`GetState` is where WindowUtils last saw the window, with its open size even while collapsed. It's nil until the window has drawn once. `RestoreWindow(name, nil)` puts the window back where it was hidden from, or centres it.
+
+For windows WindowUtils doesn't manage, use [`wu.Windows`](windows). See [api](api#intermod-window-state) for the full reference.
 
 
 
@@ -476,36 +479,34 @@ Grid snapping for every CET window, not just the ones drawn with `wu.Begin`. Dra
 To turn it on in the WindowUtils settings window:
 
 1. Under Global, turn on **Enable Master Override**.
-2. Under General, turn on **Show Experimental Settings**. The experimental panel opens with a note the first time: hold **I Understand** to confirm it.
+2. Under General, turn on **Show Experimental Settings**. The first time, a note pops up: hold **I Understand** to confirm.
 3. Under Experimental, turn on **Override All Windows**.
 
-It needs a window list: WindowUtilsNative, which comes with WindowUtils (see [native](native)), or Window Manager's RedCetWM plugin. Without either, the settings window says "Window Plugin Not Installed".
+It needs WindowUtilsNative, which comes with WindowUtils and needs RED4ext (see [native](native)). Without it the Experimental panel says "Window Plugin Not Installed" and the option isn't there.
 
-### With WindowUtilsNative
+### With the live reader
 
 The plugin reads every window straight from ImGui: where it is, its size, whether its mod drew it this frame, and whether you're dragging it. WindowUtils never opens another mod's window. It just moves it by name when you let go. So title bars, menu bars and close buttons stay exactly as the window's mod made them, nothing flickers, and a window its mod closes is let go within a frame or two.
 
-On an idle frame Override All costs one call into the plugin and nothing else. While you drag, only the window you're dragging is looked at.
+On an idle frame Override All makes one call into the plugin and stops there. Only windows that moved or changed get looked at.
 
-### Without it
+### When the reader is off
 
-With only RedCetWM installed, or with a CET update whose ImGui the plugin doesn't recognise (it checks, and switches itself off rather than guess), WindowUtils has to open windows itself to read them. ImGui takes a window's look (its flags, close button and background) from whichever code opens it first each frame, and CET runs mods in a fixed order. So WindowUtils only manages windows whose mod draws before WindowUtils, and leaves the rest alone. Those just don't snap.
+After a CET update whose ImGui the plugin doesn't recognise, the reader switches itself off rather than guess, and the Experimental panel says "Live Window Reader Off". Override All then gets positions from CET's `layout.ini`, a few seconds behind, and has to open windows itself to check them. ImGui takes a window's look (its flags, close button and background) from whichever code opens it first each frame, and CET runs mods in a fixed order. So WindowUtils only manages windows whose mod draws before WindowUtils, and leaves the rest alone. Those just don't snap.
 
 ### Keeping a window out
 
-- In the **Window Browser** (it appears next to Override All Windows once that's on), ignore it.
+- In the **Window Browser** (it shows up next to Override All Windows once that's on), ignore it.
 - From code, `wu.API.IgnoreWindow("My Window")`, `wu.Begin(name, { ignored = true })`, or `-wui` anywhere in the window's name. See [api](api#window-ignore) and [begin](begin#window-tags).
 
-Windows parked at 9000 or more on either axis are left alone too: another mod has hidden them there.
+Override All also leaves alone windows hidden or locked through [`wu.Windows`](windows), and anything parked at 9000 or more on either axis, since another mod hid it there.
 
-The [Performance window](profiler#native-and-override-all) shows which mode is on and how many windows are managed.
+The [Performance window](profiler#system) shows how many windows Override All manages.
 
 
 
 
 ## Per-Window Configuration
-
-Override settings for specific windows:
 
 ```lua
 wu.SetWindowConfig("Debug Window", {
@@ -513,18 +514,18 @@ wu.SetWindowConfig("Debug Window", {
     animationDuration = 0.1
 })
 
--- Clear overrides
+-- Drop the overrides
 wu.ClearWindowConfig("Debug Window")
 
--- Query effective value (respects priority chain)
+-- The value the window actually uses
 local gridOn = wu.GetConfig("Debug Window", "gridEnabled")
 ```
 
-**Priority chain:** Master override (if enabled) > Per-window config > Global defaults
+**Priority chain:** Master Override (when it's on) > per-window config > defaults. With Master Override on, the player's settings win for every key, so your per-window config only applies while it's off.
 
 ### Global Defaults
 
-Change defaults for all windows that don't have overrides:
+Change the defaults for every window without its own config:
 
 ```lua
 wu.SetDefaults({
@@ -533,54 +534,68 @@ wu.SetDefaults({
 })
 ```
 
+Only existing keys change. Unknown ones are ignored.
+
 
 
 
 ## Settings Reference
 
+Every key `api.Get()` and `api.Set()` work with.
+
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| `gridUnits` | number | 2 | Grid size multiplier (units * 20px) |
-| `gridEnabled` | boolean | true | Enable grid snapping |
+| `enabled` | boolean | false | Master Override: the player's settings beat every mod's |
+| `gridUnits` | number | 2 | Grid size, in 20px units |
+| `gridEnabled` | boolean | true | Grid snapping on |
 | `snapCollapsed` | boolean | true | Snap collapsed windows when dragged |
-| `gridVisualizationEnabled` | boolean | true | Show grid overlay |
+| `gridVisualizationEnabled` | boolean | true | Show the grid overlay |
 | `gridLineThickness` | number | 3.0 | Grid line thickness in pixels |
 | `gridLineColor` | table | {0.25, 0.95, 0.98, 0.8} | Grid line RGBA color |
-| `gridShowOnDragOnly` | boolean | true | Only show grid while dragging |
-| `animationEnabled` | boolean | true | Enable snap animations |
-| `animationDuration` | number | 0.2 | Animation duration in seconds |
+| `gridShowOnDragOnly` | boolean | true | Only show the grid while dragging |
+| `animationEnabled` | boolean | true | Animate the snap |
+| `animationDuration` | number | 0.2 | Animation length in seconds |
 | `easeFunction` | string | "easeOut" | Easing function name |
-| `tooltipsEnabled` | boolean | true | Show tooltips |
-| `tooltipMaxWidthPct` | number | 15 | Maximum tooltip width as percentage of display width |
-| `debugOutput` | boolean | false | Print debug messages to console |
+| `tooltipsEnabled` | boolean | true | Tooltips in WindowUtils' settings window |
+| `tooltipMaxWidthPct` | number | 15 | Tooltip max width, percent of the display width |
+| `debugOutput` | boolean | false | Print debug messages to the console |
 | `overrideAllWindows` | boolean | false | Grid snap every CET window, see [Override All Windows](#override-all-windows) |
-| `showGuiWindow` | boolean | true | Show the WindowUtils GUI window |
-| `windowBrowserOpen` | boolean | false | Window Browser panel is open |
-| `gridFeatherEnabled` | boolean | true | Enable grid feathering |
+| `showGuiWindow` | boolean | true | Show the WindowUtils settings window |
+| `windowBrowserOpen` | boolean | false | Window Browser is open |
+| `iconBrowserOpen` | boolean | false | Icon Browser is open |
+| `profilerOpen` | boolean | false | [Performance window](profiler) is open |
+| `gridFeatherEnabled` | boolean | true | Only show the grid around the active window |
 | `gridFeatherRadius` | number | 400 | Feather radius in pixels |
-| `gridFeatherPadding` | number | 0 | Feather padding in pixels |
+| `gridFeatherPadding` | number | 0 | Full-strength area around the window, in pixels |
 | `gridFeatherCurve` | number | 5.0 | Feather curve exponent |
-| `gridGuidesEnabled` | boolean | false | Show alignment guides at window edges |
-| `gridGuidesDimming` | number | 0.2 | Grid opacity when guides active (0-1) |
-| `gridDimBackground` | boolean | true | Dim background behind grid |
+| `gridGuidesEnabled` | boolean | false | Highlight alignment lines at window edges |
+| `gridGuidesDimming` | number | 0.2 | Grid opacity while guides show (0-1) |
+| `gridDimBackground` | boolean | true | Dim the screen behind the grid |
 | `gridDimBackgroundOnDragOnly` | boolean | true | Only dim while dragging |
 | `gridDimBackgroundOpacity` | number | 0.2 | Background dim opacity (0-1) |
-| `blurOnOverlayOpen` | boolean | false | Blur background on CET overlay |
+| `blurOnOverlayOpen` | boolean | false | Blur the game while the overlay is open |
 | `blurOnDragOnly` | boolean | true | Only blur while dragging |
-| `blurIntensity` | number | 0.0028 | Blur intensity (0.0-0.02) |
-| `fadeInDuration` | number | 0.25 | Overlay fade-in duration in seconds |
-| `fadeOutDuration` | number | 0.05 | Overlay fade-out duration in seconds |
-| `quickExit` | boolean | true | Skip fade-out when closing the overlay |
-| `autoAdjustOnResize` | boolean | false | Re-snap windows when display resolution changes |
-| `showExperimental` | boolean | false | Show experimental features in settings |
-| `experimentalDisclaimerShown` | boolean | false | Experimental disclaimer has been acknowledged |
+| `blurIntensity` | number | 0.0028 | Blur strength (the slider goes 0.001-0.02) |
+| `fadeInDuration` | number | 0.25 | Dim and blur fade-in, in seconds |
+| `fadeOutDuration` | number | 0.05 | Dim and blur fade-out, in seconds |
+| `quickExit` | boolean | true | Fade out in 0.05 s when the overlay closes, whatever `fadeOutDuration` says |
+| `autoAdjustOnResize` | boolean | false | Re-snap every window when you change Grid Scale in the settings window |
+| `tutorialHideWindows` | boolean | false | Hide other windows during tutorials (needs WindowUtilsNative) |
+| `tutorialFocusElements` | boolean | false | Draw the tutorial dim over every window, not behind them |
+| `tutorialMaxWidthPct` | number | 15 | Tutorial popup max width, percent of the display width |
+| `showExperimental` | boolean | false | Experimental panel is open |
+| `experimentalDisclaimerShown` | boolean | false | The experimental note has been confirmed |
+
+The three blur keys are saved and settable, but do nothing until `api.IsBlurAvailable()` returns `true`. The player's choice is kept for when it does.
+
+The other `tutorial*` keys set how tutorials look. See [tutorial](tutorial).
 
 
 
 
 ## Right-Click Reset
 
-All Controls module widgets (`Checkbox`, `SliderFloat`, `SliderInt`, `Combo`, `ColorEdit4`) support right-click to reset to a default value. Pass the default in the opts table:
+`Checkbox`, `SliderFloat`, `SliderInt`, `Combo` and `ColorEdit4` reset to a default on right-click. Pass the default in opts:
 
 ```lua
 local value, changed = c.SliderFloat(icon, "id", currentValue, 0, 100, {
@@ -589,58 +604,58 @@ local value, changed = c.SliderFloat(icon, "id", currentValue, 0, 100, {
 })
 ```
 
-If the user right-clicks the control, `changed` returns `true` and `value` returns the default.
+On a right-click, `changed` is `true` and `value` is the default.
 
 
 
 
 ## Module Reference
 
-Each module has a page of its own on this wiki with its full API, usage patterns and examples.
+Each module has its own page here with the full API and examples.
 
 | Module | Description |
 |--------|-------------|
-| [begin](begin) | Drop-in `wu.Begin`/`wu.End` with auto registration, grid snap, and collapse tracking |
-| [controls](controls/controls) | Grid-based layout, styled buttons, sliders, inputs, hold-to-confirm buttons, bound controls, and layout helpers |
-| [dragdrop](dragdrop) | Drag-and-drop reordering for ImGui lists with visual feedback and drop indicators |
-| [expand](expand) | Automatic window resizing for toggle panels with sizing modes, drag-to-resize, and position anchoring |
-| [lists](lists) | Scrollable list rendering with per-item callbacks, active-index tracking, clipper optimization, and drag-drop reorder |
-| [modal](modal) | Centered modal popups with percent-based sizing, button configuration, and hold-to-confirm |
-| [native](native) | WindowUtilsNative's microsecond clock, game frame times, memory and Window Manager detection |
-| [notifications](notifications) | Screen-edge toast notifications with level-based styling, auto-dismiss, and fade-out |
-| [popout](popout) | Detachable panels that can dock inline or float in a separate window |
+| [begin](begin) | Drop-in `wu.Begin`/`wu.End` with registration, grid snap and collapse tracking |
+| [controls](controls/controls) | Grid layout, styled buttons, sliders, inputs, hold-to-confirm buttons, bound controls |
+| [dragdrop](dragdrop) | Drag-and-drop reordering for ImGui lists, with a drop indicator |
+| [expand](expand) | Window resizing for toggle panels: size modes, drag-to-resize, anchoring |
+| [lists](lists) | Scrollable lists with per-item callbacks, active index, clipper and drag reorder |
+| [modal](modal) | Centered popups with percent sizing, button setups and hold-to-confirm |
+| [native](native) | WindowUtilsNative's microsecond clock, game frame times and memory |
+| [notifications](notifications) | Toasts with level colors, auto-dismiss and fade-out |
+| [popout](popout) | Panels that dock inline or float in their own window |
 | [profiler](profiler) | What each window and scope costs per frame, and the Performance window |
-| [search](search) | Search and filter system that dims non-matching controls when a query is active |
-| [splitter](splitter/splitter) | Draggable dividers for two-panel, multi-panel, and collapsible toggle layouts |
-| [styles](styles) | Push/pop style helpers for consistent ImGui theming |
-| [tabs](tabs) | Styled tab bars with badge indicators, disabled tabs, and programmatic selection |
-| [tooltips](tooltips) | Hover tooltips with styling variants, keybind hints, and multi-line support |
-| [utils](utils) | Low-level helper functions used across WindowUtils modules |
-| [windows](windows) | Every CET window WindowUtils can see, read-only |
+| [search](search) | Search that dims controls that don't match |
+| [splitter](splitter/splitter) | Draggable dividers for two-panel, multi-panel and collapsible layouts |
+| [styles](styles) | Push/pop style helpers |
+| [tabs](tabs) | Styled tab bars with badges, disabled tabs and picking a tab from code |
+| [tooltips](tooltips) | Hover tooltips with styles, keybind hints and multi-line text |
+| [utils](utils) | Small helpers the other modules share |
+| [windows](windows) | Every CET window WindowUtils can see, and shared hide, lock and place |
 
 
 
 
 ## FAQ
 
-### Why does my GUI content float separately from the window frame during Shift+drag?
+### Why does my content float away from the window frame during Shift+drag?
 
-`Update()` is being called **before** your content widgets. During Shift+drag axis locking, `Update()` internally calls `ImGui.SetWindowPos()` to constrain movement to one axis. If this runs before your widgets are rendered, ImGui's internal layout cursor (`DC.CursorStartPos`  - set once during `Begin()`) still points to the old window position. Your content renders at that stale position while the window frame draws at the new one, creating a visual split.
+`Update()` runs **before** your content. Shift+drag axis locking makes `Update()` call `ImGui.SetWindowPos()`. ImGui's layout cursor (`DC.CursorStartPos`) was set during `Begin()` and still points at the old position, so your content draws there while the frame draws at the new one.
 
-**Fix:** Move `Update()` to after all content, just before `ImGui.End()`. Content is already rendered at the correct position, and the `SetWindowPos` takes effect on the next frame's `Begin()`. See the [Quick Start](#quick-start) examples.
+**Fix:** Move `Update()` after all your content, right before `ImGui.End()`. See the [Quick Start](#quick-start) examples.
 
-### Why does my AlwaysAutoResize window start at minimum size after collapsing and expanding?
+### Why does my AlwaysAutoResize window open at minimum size after a collapse?
 
-You're likely using Option B (`IsWindowCollapsed()` guard) with `AlwaysAutoResize`. When collapsed, `Begin()`/`End()` executes with no content widgets between them  - `AlwaysAutoResize` sees an empty content area and shrinks its internal size target to the minimum. On expand, the window starts at that minimum size instead of fitting your content.
+You're probably using Option B (the `IsWindowCollapsed()` guard). While collapsed, `Begin()`/`End()` run with nothing between them, so `AlwaysAutoResize` shrinks its size target to the minimum, and the window opens back up there.
 
-**Fix:** Use Option A (early return). The `return` after the collapsed path prevents `AlwaysAutoResize` from ever processing a frame with no content. See the [AlwaysAutoResize Windows](#alwaysautoresize-windows) section.
+**Fix:** Use Option A (early return). The `return` on the collapsed path means `AlwaysAutoResize` never sees an empty frame. See [AlwaysAutoResize Windows](#alwaysautoresize-windows).
 
-### Why doesn't WindowUtils grid-snap my window's size?
+### Why doesn't WindowUtils snap my window's size?
 
-Your window likely uses `ImGuiWindowFlags.AlwaysAutoResize`. This flag causes ImGui to override all `SetWindowSize()` calls every frame  - including the ones WindowUtils uses for size snapping. Only **position** snapping works with `AlwaysAutoResize`.
+It probably uses `ImGuiWindowFlags.AlwaysAutoResize`, which overrides every `SetWindowSize()` call each frame, WindowUtils' included. Only the position snaps.
 
-**Fix:** If you need grid-aligned sizing, remove `AlwaysAutoResize` and set an initial size with `ImGui.SetNextWindowSize()`. WindowUtils will then manage both position and size snapping.
+**Fix:** Drop `AlwaysAutoResize` and give the window a starting size with `ImGui.SetNextWindowSize()`. WindowUtils then snaps both position and size.
 
 ### Why does Update() need to run every frame, even when collapsed?
 
-When a window is collapsed, WindowUtils still needs to track its position for grid snapping on drag. If `Update()` is skipped while collapsed, dragging a collapsed window won't snap to the grid, and the expanded size cache won't be available for correct size restoration on expand.
+A collapsed window can still be dragged, and WindowUtils needs to see that to snap it. Skip `Update()` while collapsed and dragging won't snap, and the remembered open size won't be there when the window opens.

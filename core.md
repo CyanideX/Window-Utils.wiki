@@ -1,10 +1,10 @@
 # Core
 
-Window state management, grid snapping, smooth animations, and constraint sizing.
+Window state, grid snapping, snap animations and size constraints.
 
 ## Quick Start
 
-The easiest path is `wu.Begin`/`wu.End` — grid snapping, animations, and collapse tracking happen automatically:
+The easy way is `wu.Begin`/`wu.End`. Grid snapping, animations and collapse tracking come with them:
 
 ```lua
 local wu = GetMod("WindowUtils") or ImGui
@@ -17,7 +17,7 @@ end
 wu.End()
 ```
 
-If you need manual control (explicit `Update()` options, or retrofitting an existing mod), see the [Developer Guide](guide#quick-start). The rules: call `Update()` after your content, before `End()`, and always call it — even when the window is collapsed.
+If you need manual control (per-call `Update()` options, or retrofitting an existing mod), see the [Developer Guide](guide#quick-start). The rules: call `Update()` after your content and before `End()`, and call it every frame, collapsed or not.
 
 ```lua
 wu.SetConstraints(200, 150, 600, 800, "MyWindow")
@@ -29,58 +29,60 @@ wu.Update("MyWindow")
 ImGui.End()
 ```
 
+`Update`, the state queries and the per-window config functions treat `"Title###id"` and `"###id"` as the same window. See [Window Names and Stable IDs](begin#window-names-and-stable-ids).
+
 ## Window Management
 
 ### `Update(windowName, opts?)`
 
-Process window state for one frame. Handles drag detection, grid snapping, animation, and expanded-size tracking.
+Runs one frame of the window's drag detection, grid snapping, animation and open-size tracking.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| windowName | string | - | Window title (must match `ImGui.Begin()`) |
-| opts.gridEnabled | boolean | config | Override grid snapping |
-| opts.animationEnabled | boolean | config | Override snap animation |
-| opts.animationDuration | number | config | Override animation duration (seconds) |
-| opts.treatAllDragsAsWindowDrag | boolean | false | Treat all drags as window drags (for settings windows with live preview) |
+| windowName | string | - | Window name, the same one passed to `ImGui.Begin()` |
+| opts.gridEnabled | boolean | config | Grid snapping on or off for this call |
+| opts.animationEnabled | boolean | config | Snap animation on or off for this call |
+| opts.animationDuration | number | config | Animation length in seconds for this call |
+| opts.treatAllDragsAsWindowDrag | boolean | false | Count every drag as a window drag (for settings windows with live preview) |
 
-`opts.animationDuration` also falls back to config when passed as `false` or `nil`. Easing function and `snapCollapsed` are always read from config and cannot be overridden per call.
+`opts.animationDuration` falls back to config when it's `false` or `nil`. The easing function and `snapCollapsed` always come from config.
 
-**Returns:** nothing. Do not branch on the result.
+**Returns:** nothing. Don't branch on the result.
 
-Must be called inside `Begin()`/`End()`, outside any child windows.
+Call it inside `Begin()`/`End()`, outside any child windows.
 
 ### `SnapToGrid(position, windowName?)`
 
-Snap a value to the nearest grid point.
+Snaps a value to the nearest grid line.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | position | number | - | Value to snap |
-| windowName | string\|nil | nil | Window name for grid config lookup (nil uses master) |
+| windowName | string\|nil | nil | Window whose grid size to use. nil uses the global one |
 
 **Returns:** `number` - snapped value
 
 ### `GridAlignMin(value, windowName?)`
 
-Align a minimum constraint so `SnapToGrid` always rounds into the valid range. Use when building constraints manually.
+Lines up a minimum size so `SnapToGrid` always rounds into the allowed range. For building constraints by hand.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | value | number | - | Raw minimum in pixels |
-| windowName | string\|nil | nil | Window name for grid config lookup |
+| windowName | string\|nil | nil | Window whose grid size to use |
 
 **Returns:** `number` - aligned minimum
 
-For a value of 0 or less the result is negative, which `ImGui.SetNextWindowSizeConstraints` reads as "keep the current size". If you build constraints yourself, pass 0 straight through instead of aligning it, or use `SetConstraints`, which handles this and the other edge cases for you.
+A value of 0 or less comes back negative, and `ImGui.SetNextWindowSizeConstraints` reads a negative as "keep the current size". If you build constraints yourself, pass 0 straight through instead of aligning it, or use `SetConstraints`, which deals with this and the other edge cases.
 
 ### `GridAlignMax(value, windowName?)`
 
-Align a maximum constraint so `SnapToGrid` always rounds into the valid range.
+Lines up a maximum size so `SnapToGrid` always rounds into the allowed range.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | value | number | - | Raw maximum in pixels |
-| windowName | string\|nil | nil | Window name for grid config lookup |
+| windowName | string\|nil | nil | Window whose grid size to use |
 
 **Returns:** `number` - aligned maximum
 
@@ -88,7 +90,7 @@ Align a maximum constraint so `SnapToGrid` always rounds into the valid range.
 
 ### `SetConstraints(minW, minH, maxW, maxH, windowName?)`
 
-Set the window's size limits for the next `Begin`, lined up with the grid so snapping never fights them. Call before `ImGui.Begin()`.
+Sets the window's size limits for the next `Begin`, lined up with the grid so snapping never fights them. Call it before `ImGui.Begin()`.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
@@ -96,7 +98,7 @@ Set the window's size limits for the next `Begin`, lined up with the grid so sna
 | minH | number\|nil | 0 | Minimum height in pixels. 0 or nil means no minimum |
 | maxW | number\|nil | none | Maximum width in pixels. nil means no maximum |
 | maxH | number\|nil | none | Maximum height in pixels. nil means no maximum |
-| windowName | string\|nil | nil | Window name for grid config lookup |
+| windowName | string\|nil | nil | Window whose grid settings to use |
 
 How the values are handled:
 
@@ -105,7 +107,7 @@ How the values are handled:
 - **A minimum and maximum that are equal** pin that size. If the pinned size falls between grid cells, it's kept exact rather than widened, so the window doesn't flicker between two sizes.
 - **A minimum above the maximum** is lowered to the maximum.
 - **A negative value** keeps ImGui's meaning, "keep this axis at its current size". 0 never turns into one.
-- **During a constraint animation** the limits are used exactly as given, so the size moves smoothly.
+- **During a constraint animation** the limits are used exactly as given, so the size moves smoothly. That needs `windowName`.
 
 ```lua
 wu.SetConstraints(200, 150, 600, 800, "MyWindow")
@@ -116,24 +118,24 @@ wu.Update("MyWindow")
 ImGui.End()
 ```
 
-When a window name is passed, the first call of the session also restores the cached window size, so a window with no auto-restoring expand panels comes back at the size it had when you last used it instead of the size ImGui saved in its `.ini`.
+With a window name, the first call of the session also puts back the size WindowUtils cached for the window. ImGui's `.ini` saves whatever size the window had last, expand panels open and all, so a window with no auto-restoring expand panels would otherwise come back too big.
 
 ### `SetConstraintsPct(minWPct, minHPct, maxWPct, maxHPct, windowName?)`
 
-Convenience wrapper that converts display-percentage values to pixels, then calls `SetConstraints`.
+Same as `SetConstraints`, in percent of the screen.
 
-Widths and heights use different references. Heights are a percentage of display height. Maximum width is a percentage of display width, while minimum width is a percentage of a 16:9-normalized width (display width capped at `height * 16/9`) so minimums stay sane on ultrawide displays. If the resulting minimum width exceeds the maximum, it is clamped down to the maximum.
+Heights are a percentage of the screen height. Maximum width is a percentage of the screen width. Minimum width is a percentage of the width a 16:9 screen of that height would have, so minimums stay sane on ultrawides. A minimum width that works out bigger than the maximum is cut down to the maximum.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| minWPct | number | - | Minimum width as display % (0-100) |
-| minHPct | number | - | Minimum height as display % (0-100) |
-| maxWPct | number | - | Maximum width as display % (0-100) |
-| maxHPct | number | - | Maximum height as display % (0-100) |
-| windowName | string\|nil | nil | Window name for grid config lookup |
+| minWPct | number | - | Minimum width, 0-100 |
+| minHPct | number | - | Minimum height, 0-100 |
+| maxWPct | number | - | Maximum width, 0-100 |
+| maxHPct | number | - | Maximum height, 0-100 |
+| windowName | string\|nil | nil | Window whose grid settings to use |
 
 ```lua
--- Window between 10% and 40% of screen width, 10% and 80% of screen height
+-- Between 10% and 40% of the screen width, 10% and 80% of its height
 wu.SetConstraintsPct(10, 10, 40, 80, "MyWindow")
 ```
 
@@ -141,97 +143,99 @@ wu.SetConstraintsPct(10, 10, 40, 80, "MyWindow")
 
 ### `IsAnimating(windowName)`
 
-Check if a window is currently playing a snap animation.
+Whether the window is playing a snap animation.
 
 **Returns:** `boolean`
 
 ### `GetExpandedSize(windowName)`
 
-Get the last known expanded (non-collapsed) size of a window. For a window that's been collapsed since the game started, it's the size the window opens to, read from ImGui through WindowUtilsNative or from `layout.ini` without it.
+The window's last known open size. For a window that's been collapsed since the game started, it's the size the window opens to, read from ImGui through WindowUtilsNative or from `layout.ini` without it.
 
-**Returns:** `number|nil, number|nil` - width, height (nil if never tracked)
+**Returns:** `number|nil, number|nil` - width, height, or nil if WindowUtils has never tracked the window
 
 ### `CompleteAnimation(windowName)`
 
-Immediately finish a window's snap animation, jumping to the target position/size. No-op if the window is not animating. The collapsed check reads the current ImGui window, so call this inside that window's `Begin()`/`End()` scope.
+Finishes the window's snap animation right away, jumping to where it was heading. Does nothing if it isn't animating. Works from inside any window.
 
 ### `ResetWindow(windowName)`
 
-Clear all tracking state for a window. Also cleans up any constraint animations associated with it.
+Forgets everything WindowUtils tracks for the window, its constraint animations included.
 
 ### `InvalidateGridCache(windowName?)`
 
-Clear cached grid size calculations. Called automatically when per-window config changes. Pass nil to clear all caches (e.g., after changing master grid settings).
+Clears cached grid sizes. `SetWindowConfig` and `ClearWindowConfig` do this for you, and so does `API.Set` when `gridUnits` changes. Pass nil to clear the lot, say after changing the global grid settings yourself.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| windowName | string\|nil | nil | Specific window, or nil for all |
+| windowName | string\|nil | nil | One window, or nil for all |
 
 ## Constraint Animations
 
-Smooth transitions for window max-size constraints. Used by the expand system and available to mod authors for custom constraint-driven animations.
+Smooth changes to a window's size limits. The expand system uses these, and you can drive your own.
+
+Property keys are shared by every mod, so give yours a name nobody else will pick, like `"mymod_maxW"`.
 
 ### `AnimateConstraint(windowName, property, target, opts?)`
 
-Start a smooth constraint animation. Automatically calls `CompleteAnimation` for the window to prevent conflicts with snap animations.
+Starts animating a property towards `target`. It finishes any snap animation on the window first, so the two don't fight.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| windowName | string | - | Window name (for grid bypass coordination) |
-| property | string | - | Constraint property key (e.g., "maxW", "maxH") |
-| target | number | - | Target value to animate to |
-| opts.duration | number | 0.3 | Animation duration in seconds |
+| windowName | string | - | Window the animation belongs to |
+| property | string | - | Your key for the value, like `"mymod_maxW"` |
+| target | number | - | Value to animate to |
+| opts.duration | number | 0.3 | Length in seconds |
 | opts.easing | string | "easeOut" | Easing function name |
-| opts.initialValue | number\|nil | nil | Override starting value. When nil, the current value is used, or the target value if the property has never animated (so the first call snaps instead of animating) |
+| opts.initialValue | number\|nil | nil | Starting value. When nil it starts from the current value, or from the target if the property has never animated, so the first call snaps instead of animating |
 
-While a constraint animation is active for a window, grid snapping and snap animations are bypassed for that window. After the animation completes, a grid snap is triggered automatically.
+While a window has a constraint animation running, grid snapping and snap animations are off for it, or it'd jitter. When it finishes, the window gets one grid snap to line it back up.
 
 ```lua
--- Animate max width from current to 500px over 0.4s
-wu.AnimateConstraint("MyWindow", "maxW", 500, { duration = 0.4, easing = "easeInOut" })
+-- Animate max width from where it is to 500px over 0.4s
+wu.AnimateConstraint("MyWindow", "mymod_maxW", 500, { duration = 0.4, easing = "easeInOut" })
 ```
 
 ### `UpdateConstraint(property, normal, expanded, isExpanded)`
 
-Drive a constraint animation each frame. Returns the current interpolated value.
+Call it every frame to get the animated value.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| property | string | - | Constraint property key |
+| property | string | - | Your key for the value |
 | normal | number | - | Value when not expanded |
 | expanded | number | - | Value when expanded |
-| isExpanded | boolean | - | Current expanded state (used for initial value if no animation started) |
+| isExpanded | boolean | - | Picks the starting value the first time, before anything has animated |
 
-**Returns:** `number` - current interpolated value
+**Returns:** `number` - the value for this frame
 
 ```lua
-local maxW = wu.UpdateConstraint("maxW", 300, 600, isExpanded)
+local maxW = wu.UpdateConstraint("mymod_maxW", 300, 600, isExpanded)
 wu.SetConstraints(200, 150, maxW, 800, "MyWindow")
 ```
 
 ### `IsConstraintAnimating(property)`
 
-Check if a specific constraint property is currently animating.
+Whether that property is animating.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| property | string | Constraint property key |
+| property | string | Your key for the value |
 
 **Returns:** `boolean`
 
 ### `IsAnyConstraintAnimating()`
 
-Check if any constraint animation is active across all windows.
+Whether any constraint animation is running, in any window.
 
 **Returns:** `boolean`
 
 ### `IsWindowConstraintAnimating(windowName)`
 
-Check if any constraint animation is active for a specific window. O(1) lookup.
+Whether the window has a constraint animation running.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| windowName | string | Window name to check |
+| windowName | string | Window name |
 
 **Returns:** `boolean`
 
@@ -239,11 +243,11 @@ Check if any constraint animation is active for a specific window. O(1) lookup.
 
 ### `SetDefaults(config)`
 
-Override global default values for all windows. Values not present in `config` are left unchanged.
+Changes the defaults every window falls back to. Keys you leave out stay as they are, and keys that aren't [configuration keys](#configuration-keys) or other WindowUtils settings are ignored. These defaults are shared by every mod, so think twice before changing them from yours.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| config | table | Key-value pairs to merge into defaults |
+| config | table | Defaults to change |
 
 ```lua
 wu.SetDefaults({
@@ -255,12 +259,12 @@ wu.SetDefaults({
 
 ### `SetWindowConfig(windowName, config)`
 
-Set per-window configuration overrides. Merged into existing config (does not replace).
+Sets settings for one window. They're merged into what it already has.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| windowName | string | Window title |
-| config | table | Key-value pairs to merge |
+| windowName | string | Window name |
+| config | table | Settings to merge |
 
 ```lua
 wu.SetWindowConfig("MyWindow", {
@@ -271,24 +275,22 @@ wu.SetWindowConfig("MyWindow", {
 
 ### `ClearWindowConfig(windowName)`
 
-Remove all per-window configuration overrides, reverting to defaults.
+Drops all of the window's own settings, so it goes back to the defaults.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| windowName | string | Window title |
+| windowName | string | Window name |
 
 ### `GetConfig(windowName, key)`
 
-Get the effective configuration value for a window, respecting the priority chain.
+The value a window actually uses for a setting.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| windowName | string | Window title |
-| key | string | Configuration key |
+| windowName | string | Window name |
+| key | string | Setting name |
 
-**Returns:** `any` - resolved value
-
-**Priority chain:** Master Override (when enabled) > Per-Window Config > Defaults
+**Returns:** `any` - the value in effect
 
 ## Utilities
 
@@ -306,34 +308,34 @@ Linear interpolation between two values.
 
 ### `ApplyEasing(t, windowName?)`
 
-Apply the configured easing function to an interpolation factor.
+Runs a 0-1 factor through the window's easing function.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | t | number | - | Factor (0-1) |
-| windowName | string\|nil | nil | Window name for easing config lookup |
+| windowName | string\|nil | nil | Window whose easing to use |
 
 **Returns:** `number` - eased value
 
-Available easing functions: `linear`, `easeIn`, `easeOut`, `easeInOut`, `bounce`.
+Easing functions: `linear`, `easeIn`, `easeOut`, `easeInOut`, `bounce`. An unknown name gets `easeInOut`.
 
 ## How It Works
 
-**Grid snapping:** Windows snap on drag release. Grid size = `gridUnits * 20px` (default 2 → 40px grid). Both position and size snap. Shift+drag locks to one axis.
+**Grid snapping:** Windows snap when you let go of a drag. The grid is `gridUnits * 20` pixels, so the default of 2 gives a 40px grid. Position and size both snap. Hold Shift while dragging to lock to one axis.
 
-**Priority chain:** Master Override (settings GUI) > Per-Window Config (`SetWindowConfig`) > Defaults (`SetDefaults`).
+**Which setting wins:** With **Enable Master Override** on in the settings window, the player's settings win. Otherwise a window's own config (`SetWindowConfig`) wins, then the defaults (`SetDefaults`). WindowUtils' own settings window always uses the player's settings.
 
-**Constraint animations:** While active, grid snapping and snap animations are bypassed to prevent jitter. After completion, a grid snap fires automatically to re-align.
+**Constraint animations:** While one runs, grid snapping and snap animations are off for that window so it doesn't jitter. When it's done, one grid snap lines it back up.
 
 ## Configuration Keys
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | gridUnits | number | 2 | Grid size multiplier (grid = gridUnits * 20px) |
-| gridEnabled | boolean | true | Enable grid snapping |
-| snapCollapsed | boolean | true | Snap collapsed windows |
-| animationEnabled | boolean | true | Enable snap animations |
-| animationDuration | number | 0.2 | Snap animation duration (seconds) |
+| gridEnabled | boolean | true | Grid snapping on |
+| snapCollapsed | boolean | true | Snap collapsed windows too |
+| animationEnabled | boolean | true | Snap animations on |
+| animationDuration | number | 0.2 | Snap animation length in seconds |
 | easeFunction | string | "easeOut" | Easing function name |
 
 ## Examples
@@ -375,14 +377,15 @@ wu.End()
 ### Constraint Animation (Manual)
 
 ```lua
--- Toggle between normal and expanded max width
-if shouldExpand and not wu.IsConstraintAnimating("myMaxW") then
-    wu.AnimateConstraint("MyWindow", "myMaxW", 800, { duration = 0.3 })
-elseif not shouldExpand and not wu.IsConstraintAnimating("myMaxW") then
-    wu.AnimateConstraint("MyWindow", "myMaxW", 400, { duration = 0.3 })
+local wasExpanded = false
+
+-- In onDraw. Start an animation only when the state flips
+if shouldExpand ~= wasExpanded then
+    wasExpanded = shouldExpand
+    wu.AnimateConstraint("MyWindow", "mymod_maxW", shouldExpand and 800 or 400, { duration = 0.3 })
 end
 
-local maxW = wu.UpdateConstraint("myMaxW", 400, 800, shouldExpand)
+local maxW = wu.UpdateConstraint("mymod_maxW", 400, 800, shouldExpand)
 wu.SetConstraints(200, 150, maxW, 600, "MyWindow")
 
 if ImGui.Begin("MyWindow") then

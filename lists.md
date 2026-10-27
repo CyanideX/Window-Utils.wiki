@@ -1,6 +1,6 @@
 # Lists
 
-Scrollable list rendering with per-item callbacks, active-index tracking, disabled styling, auto-scroll, clipper optimization, and drag-drop reorder.
+A scrollable list that calls your function once per row. It tracks which row is hovered, can dim everything but one row, scrolls to a row on request, and does drag-to-reorder, selectable cards, content between rows and skipping off-screen rows.
 
 ## Quick Start
 
@@ -16,62 +16,81 @@ lists.render(items, function(item, index, state)
 end, state)
 ```
 
+Keep `state` around between frames. It's where the list keeps hover, drag and height data.
+
 ## API Reference
 
 ### `render(items, renderer, state, opts?)`
 
-Render a scrollable list of items with per-item callbacks.
-
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| items | table\|nil | - | Array of items to render (nil or empty shows placeholder) |
-| renderer | function | - | `function(item, index, state)` called for each visible item |
-| state | table | - | Caller-owned state table (mutated each frame) |
-| opts | table\|nil | `{}` | Configuration options (see below) |
+| items | table\|nil | - | Array of items. nil or empty shows the placeholder |
+| renderer | function | - | `function(item, index, state)`, called for each drawn row |
+| state | table | - | Your state table, the same one every frame |
+| opts | table\|nil | `{}` | Options, see below |
 
-**Returns:** nothing. All results are communicated through the `state` table you pass in and through the `onReorder` / `onActiveChange` callbacks.
+**Returns:** nothing. You get results through `state` and the `onReorder`, `onActiveChange` and `onSelect` callbacks.
 
-If `renderer` or `state` is nil, a warning is logged and the function returns immediately.
+If `renderer` or `state` is nil it prints a warning to the CET console and draws nothing.
 
 ### opts Table
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| id | string | `"##list"` | ImGui child region ID |
-| height | number\|`"fill"` | `"fill"` | Fixed pixel height, or `"fill"` to consume remaining space |
-| footerHeight | number | 0 | Space to reserve below the list (fill mode only) |
-| bg | table\|false\|nil | see below | Background color `{r,g,b,a}` for the child region |
-| placeholder | string | `"No items"` | Text shown when items is nil or empty |
-| dimAlpha | number | 0.4 | Alpha for non-focused items when focusIndex is set |
-| itemHeight | number\|nil | nil | Fixed item height for ImGuiListClipper (nil = no clipper) |
-| showCount | boolean | false | Show item count above the list |
-| countFormat | string | `"%d items"` | Format string for count display |
-| reorderable | boolean | false | Enable drag-drop reordering via handle |
-| onReorder | function\|nil | nil | `function(fromIndex, toIndex)` called after reorder |
-| dragHandle | string | `"DragHorizontalVariant"` | IconGlyph name for the drag handle, or `"dots"` for a drawn grip of six dots (two columns of three, as wide as the font) |
-| handleColor | {r,g,b,a} | grey | Colour of the drag handle |
-| unhighlightDelay | number | 0.3 | Seconds before clearing activeIndex after hover exit |
-| onActiveChange | function\|nil | nil | `function(index\|nil)` called when activeIndex changes |
-| hoverDim | boolean | true | Give every other row the disabled look while one is hovered. `false` turns that off; `activeIndex` and `onActiveChange` still work |
-| selectable | boolean | false | Draw each row as a framed card, highlight `state.selectedIndex`, and select a row when its text or empty space is clicked |
-| cardColors | table\|nil | nil | Card colours for `selectable` lists: `{ bg, border, hoverBorder, selectedBg, selectedBorder }`, each `{r,g,b,a}`. A missing key keeps the default |
-| cardPadding | number\|{x, y}\|nil | nil | Space between a card's edge and its row. Without it the cards grow into the row spacing (up to 3 px, scaled). The list widens its own window padding by this much, so the cards sit where content would normally start and you don't add it yourself |
-| cardRounding | number\|nil | nil | Card corner radius. Defaults to the theme's frame rounding |
-| onSelect | function\|nil | nil | `function(index)` called when a row is clicked (selectable lists only). Store the index in `state.selectedIndex` yourself, or wherever your selection lives |
-| virtualize | boolean | false | Skip the renderer for rows scrolled out of view and keep their space with an empty block of the row's last height. Works with `reorderable` and `selectable` (unlike `itemHeight`). The first frame renders every row to learn the heights; the dragged row and `scrollTarget` always render. Your renderer runs only for visible rows, so don't count on it being called for every item each frame |
-| between | function\|nil | nil | `function(index, state, contentX)` drawn between row `index` and row `index + 1` (never after the last row). `contentX` is the screen x where the row's content starts, past the drag grip. See [Content between rows](#content-between-rows) |
-| betweenHeight | number | 65% of the frame height | Height of the space between rows when `between` is set. Shorter content is padded to it, taller content makes it taller |
-| betweenIndent | boolean | false | Start the content between rows where the row's content starts (past the drag grip of a `reorderable` list) instead of at the list's left edge |
+| id | string | `"##list"` | ImGui child ID |
+| height | number\|`"fill"` | `"fill"` | Fixed height in pixels, or `"fill"` for the rest of the window |
+| footerHeight | number | 0 | Space to leave below the list. Fill mode only |
+| bg | table\|false\|nil | see below | Background `{r,g,b,a}` |
+| placeholder | string | `"No items"` | Shown when the list is empty |
+| dimAlpha | number | 0.4 | Alpha for every row except `state.focusIndex` |
+| itemHeight | number\|nil | nil | Row height for ImGui's list clipper. nil means no clipper |
+| showCount | boolean | false | Show the item count above the list |
+| countFormat | string | `"%d items"` | Format for the count |
+| reorderable | boolean | false | Add a drag grip to each row for reordering |
+| onReorder | function\|nil | nil | `function(fromIndex, toIndex)`, called after the move |
+| dragHandle | string | `"DragHorizontalVariant"` | IconGlyphs name for the grip, or `"dots"` for a drawn six-dot grip as wide as the font |
+| handleColor | {r,g,b,a} | `{0.5, 0.5, 0.5, 1}` | Grip colour |
+| unhighlightDelay | number | 0.3 | Seconds before `activeIndex` clears after the mouse leaves |
+| onActiveChange | function\|nil | nil | `function(index\|nil)`, called when `activeIndex` changes |
+| hoverDim | boolean | true | Grey out the other rows while one is hovered. `false` turns that off, `activeIndex` still works |
+| selectable | boolean | false | Draw each row as a framed card and highlight `state.selectedIndex` |
+| onSelect | function\|nil | nil | `function(index)`, called when a row is clicked. Selectable lists only |
+| cardColors | table\|nil | nil | `{ bg, border, hoverBorder, selectedBg, selectedBorder }`, each `{r,g,b,a}`. Missing keys keep the default |
+| cardPadding | number\|{x, y}\|nil | nil | Space between a card's edge and its row. See [Selectable rows](#selectable-rows) |
+| cardRounding | number\|nil | theme frame rounding | Card corner radius |
+| virtualize | boolean | false | Skip the renderer for rows out of view. See [Virtualize](#virtualize) |
+| between | function\|nil | nil | `function(index, state, contentX)`, drawn between rows. See [Content between rows](#content-between-rows) |
+| betweenHeight | number | 65% of the frame height | Minimum height of each gap when `between` is set |
+| betweenIndent | boolean | false | Start the gap content where the row's content starts, past the grip |
 
-**Selectable rows.** The card behind each row is drawn before the row's content, so it uses the row's height from the previous frame; a row that changes height catches up one frame later. Clicks on buttons and other controls inside the row stay with those controls and don't select. Clicks during a drag-reorder don't select either. Clicks on buttons inside a row (a `DragFloatRow` or `ButtonRow` used as the row's content) go to those buttons, so give them the same `onClick` as `onSelect` if the whole row should select.
+**`bg` default:** in `"fill"` mode, nil gives the standard panel background and `false` gives none. With a fixed height there's no default, so nil and `false` are both transparent. Pass a colour if you want the same look in both.
 
-**`bg` default:** in `"fill"` height mode, nil means the standard panel background and `false` means transparent. In fixed-pixel height mode there is no default background at all, so nil and false both give a transparent region. Pass an explicit `{r,g,b,a}` table if you want the same look in both modes.
+**`itemHeight` doesn't mix with `reorderable` or `between`.** The clipper only lays out the rows in view and assumes they're all `itemHeight` tall. Reorder needs a rect for every row, and gaps break the fixed height. With either one set, `itemHeight` is ignored and a message goes to the CET console. Use `virtualize` instead, it works with both.
 
-**`reorderable` and `itemHeight` do not combine.** The clipper only lays out visible rows, but the reorder logic walks every index from 1 up to the highest index it has ever seen and expects a rect for each one, which off-screen rows do not have. Passing both logs a debug message and ignores `itemHeight`, so the list falls back to rendering every row and reorder keeps working. Drop `reorderable` if you need the clipper for a long list. `between` and `itemHeight` don't combine either, for the same kind of reason: the clipper assumes every row is `itemHeight` tall.
+### Selectable rows
+
+With `selectable = true` each row gets a card behind it, and the row in `state.selectedIndex` is drawn green.
+
+- Clicking the row's text or empty space calls `onSelect(index)`. The list doesn't set `selectedIndex` for you, so store it in `onSelect`.
+- Buttons and other controls in the row keep their own clicks and don't select. If the whole row should select, give those buttons the same handler.
+- Clicks during a drag-reorder never select.
+- The card is drawn before the row, so it uses last frame's row height. A row that changes height catches up a frame later.
+- Without `cardPadding` the cards grow into the row spacing, up to 3 px (scaled). With it, the list widens its own window padding to match, so you don't have to.
+
+### Virtualize
+
+`virtualize = true` skips your renderer for rows that are out of view and reserves their last measured height instead. It's for long lists with rows of different heights, where `itemHeight` won't do.
+
+- The first frame draws every row to learn the heights.
+- The dragged row and the `scrollTarget` row always draw, because ImGui drops an active item that isn't drawn.
+- A row and the gap after it are skipped or drawn together.
+- Your renderer only runs for visible rows, so don't rely on it running for every item each frame.
+
+If you set both `itemHeight` and `virtualize`, the clipper wins.
 
 ### Content between rows
 
-`between` draws something in the gap after each row except the last: a line showing the time between two waypoints, a divider you can click, an "insert here" button. It gets the index of the row above it and the list's state.
+`between` draws something in the gap after every row except the last: the time between two waypoints, a divider, an "insert here" button. It gets the index of the row above, the list's state, and the screen x where the row's content starts.
 
 ```lua
 local times = { "1.9 s", "2.2 s", "3.3 s" }
@@ -91,46 +110,51 @@ lists.render(waypoints, drawWaypoint, state, {
 })
 ```
 
-What it does and doesn't do:
-
-- It sits between the rows, outside the selectable cards, and has its own ID scope, so its buttons never clash with the row's.
-- It's never part of a row. A click in it never selects a row, and dragging a row to reorder it leaves the content where it is: the gap after row 2 stays after whichever row is second.
-- Content shorter than `betweenHeight` is padded to it, and an empty callback still leaves the gap, so every gap is the same height unless something in it is taller.
-- It starts at the list's left edge. With `betweenIndent = true` it starts where the row's content starts instead, past the drag grip, and every line of it stays there. To place something under one part of the row yourself, use the `contentX` argument rather than working out the grip's width.
-- Size what you draw in it from the font (`ImGui.GetFontSize()`), not in fixed pixels. A button 18 px tall clips its label at large UI scales.
-- With `virtualize`, a row and the gap after it are skipped or drawn together.
-- Build anything it needs (labels, button defs) once rather than inside the callback, so the list stays free of per-frame allocations. The example builds its label every frame to keep it short.
+- It sits outside the row and the card, with its own ID scope, so its buttons never clash with the row's.
+- It's never part of a row. Clicking it doesn't select, and reordering leaves it where it is: the gap after row 2 stays after whichever row is second.
+- Shorter content is padded to `betweenHeight`, and an empty callback still leaves the gap, so every gap is the same height unless something in it is taller.
+- It starts at the list's left edge. `betweenIndent = true` moves it past the grip. To line something up under part of the row, use `contentX` instead of working out the grip's width.
+- Size things in it from the font (`ImGui.GetFontSize()`), not fixed pixels. An 18 px button clips its label at big UI scales.
+- Build labels and button defs once, outside the callback. The example builds its label every frame to stay short.
 
 ### State Table
 
-The caller creates a plain table and passes it every frame. The module never replaces the table, only its fields.
+Create a plain table once and pass it every frame. The list only changes its fields, never the table itself, and it doesn't touch fields it doesn't know, so you can keep your own data on it.
 
-**Caller-owned (you write, module reads):**
-
-| Field | Type | Description |
-|-------|------|-------------|
-| focusIndex | number\|nil | Focused item index. Drives the dim-everything-else effect. The module clamps it into range (and nils it when the list is empty) but never sets it, so focus selection is entirely yours |
-| scrollTarget | number\|nil | Item index to scroll into view. The module clears it once the scroll has been issued, or immediately if it is out of range |
-| selectedIndex | number\|nil | Row drawn as selected when `selectable` is on. Cleared when it's out of range |
-
-**Module-owned (module writes, you read):**
+**You set, the list reads:**
 
 | Field | Type | Description |
 |-------|------|-------------|
-| hoveredIndex | number\|nil | Item hovered this frame. Reset to nil at the start of every render call |
-| activeIndex | number\|nil | Highlighted item, set from hover or an in-progress drag and cleared after `unhighlightDelay`. Assigning it yourself works but only survives until the next hover update, so treat it as read-only |
-| _hoverExitTime | number\|nil | Unhighlight timer. Do not modify |
-| _dragdrop | table\|nil | Drag-drop state, created on demand when `reorderable` is true. Do not modify |
-| _rowHeights | table\|nil | Each row's height from its last render, for the cards and `virtualize`. Do not modify |
-| _betweenHeights | table\|nil | The same for the gaps when `between` is set. Do not modify |
+| focusIndex | number\|nil | Row to keep at full alpha while the rest dim to `dimAlpha`. Clamped into range, never set by the list |
+| scrollTarget | number\|nil | Row to scroll into view. Cleared once the scroll happens, or right away if it's out of range |
+| selectedIndex | number\|nil | Row drawn as selected on a `selectable` list. Cleared if it's out of range |
 
-The module does not read anything else from `state`, so you are free to keep your own fields on the same table. The renderer receives it as its third argument.
+`focusIndex`, `selectedIndex` and `scrollTarget` are only checked on a list with items. An empty list leaves them alone.
+
+With `itemHeight`, `scrollTarget` only works for a row the clipper is already drawing. A row out of view never draws, so the request just waits.
+
+**The list sets, you read:**
+
+| Field | Type | Description |
+|-------|------|-------------|
+| hoveredIndex | number\|nil | Row under the mouse this frame |
+| activeIndex | number\|nil | Highlighted row, from hover or a mouse press inside it. Clears `unhighlightDelay` seconds after the mouse leaves |
+| _hoverExitTime | number\|nil | Unhighlight timer. Leave it alone |
+| _dragdrop | table\|nil | Drag state, made when `reorderable` is on. Leave it alone |
+| _rowHeights | table\|nil | Last height of each row, for cards and `virtualize`. Leave it alone |
+| _betweenHeights | table\|nil | The same for the gaps. Leave it alone |
+
+You can write `activeIndex` yourself, but the next hover update overwrites it, so treat it as read-only.
 
 ### Active Index Tracking
 
-When hovering any part of an item (including the drag handle), `activeIndex` is set immediately. When the mouse leaves, a delay timer starts (default 0.3s). If the mouse re-enters any item or a drag is active before the timer expires, the timer resets. Non-active items receive `styles.PushDragDisabled()` styling so the active item stands out, unless `hoverDim = false`. Lists that show their own selection usually want it off, since a greyed-out selected row reads as unselected.
+Hovering any part of a row, grip included, sets `activeIndex` straight away. When the mouse leaves, a timer starts (0.3 s by default). Coming back to a row, or pressing inside one, resets it.
 
-Renderers should check `state.activeIndex` to conditionally skip their own style pushes (e.g. `PushDragColor`, `PushOutlined`) on non-active items, letting the disabled style show through:
+While a row is active, the others get `styles.PushDragDisabled()` so the active one stands out. Set `hoverDim = false` to turn that off. Lists that show their own selection usually want it off, since a greyed-out selected row looks unselected.
+
+Hover is worked out from the row's rect, not `IsItemHovered()`, so it still works while a drag or button inside the row holds ImGui's hover.
+
+If your renderer pushes its own colours, skip them on inactive rows so the disabled look shows through:
 
 ```lua
 local isDisabled = state.activeIndex ~= nil and state.activeIndex ~= index
@@ -142,27 +166,19 @@ if not isDisabled then styles.PopDragColor() end
 ### Renderer Callback
 
 ```lua
----@param item any       The item value from the items array
----@param index number   1-based index of the item
----@param state table    The state table (read focusIndex, activeIndex, etc.)
 function renderer(item, index, state)
-    -- Render ImGui content for this item.
-    -- PushID/PopID is handled by the list module.
-    -- BeginGroup/EndGroup wraps the renderer output.
-    -- The drag handle (if reorderable) is rendered before this callback.
+    -- item: the value from items, index: 1-based, state: your state table
 end
 ```
 
-### Hover Detection
-
-Hover detection uses bounding-rect math rather than `IsItemHovered()`, so it works reliably even when interactive children (DragFloat, Button, etc.) capture ImGui hover. The entire item area, including the drag handle column, is covered.
+The list wraps each call in `PushID(index)` and a group, so you don't need your own IDs per row. On a `reorderable` list the grip is drawn before your callback, on the same line.
 
 ### Label-to-Value Display
 
-When using `controls.DragFloatRow` or `controls.DragIntRow` with `label` fields on drag elements, labels show when idle and switch to numeric values on hover/active. Additionally:
+`controls.DragFloatRow` and `controls.DragIntRow` with `label` set on their drags show the label when idle and the number on hover. They work the same in a list row:
 
-- Hold Ctrl to reveal all values at once (without hovering each drag individually)
-- Hold Shift for precision drag mode (slower drag speed)
+- Hold Ctrl to show every value at once.
+- Hold Shift to drag slower for fine changes.
 
 ## Examples
 
@@ -193,6 +209,7 @@ end, state, { dimAlpha = 0.3 })
 ### Hover Highlighting with Disabled Styling
 
 ```lua
+local styles = wu.Styles
 local items = { {x=0, y=0, z=0}, {x=1, y=2, z=3} }
 local state = {}
 
@@ -206,7 +223,7 @@ lists.render(items, function(item, index, state)
     if xC then item.x = nx end
 end, state, {
     onActiveChange = function(idx)
-        -- React to hover changes (e.g. highlight a 3D marker)
+        -- e.g. highlight the matching 3D marker
     end,
 })
 ```
@@ -239,7 +256,7 @@ lists.render(items, function(item, index, state)
 end, state, { itemHeight = 24 })
 ```
 
-`itemHeight` must match the real row height, since the clipper uses it to decide which rows exist. Pairing it with `reorderable` disables the clipper (a debug message is logged), so every row renders.
+`itemHeight` has to match the real row height, since the clipper uses it to decide which rows exist.
 
 ### Drag-Drop Reorder
 
@@ -257,6 +274,8 @@ end, state, {
 })
 ```
 
+The list moves the entry in `items` itself before calling `onReorder`, so use the callback to save, not to move it again.
+
 ### Empty State
 
 ```lua
@@ -265,4 +284,4 @@ lists.render({}, function() end, {}, {
 })
 ```
 
-With an empty list the module clears `activeIndex` (firing `onActiveChange(nil)` if it was set), draws the placeholder, and stops. `showCount` is skipped, so a "0 items" line never appears.
+An empty list clears `activeIndex` (calling `onActiveChange(nil)` if it was set) and draws the placeholder. `showCount` is skipped, so you never see "0 items".

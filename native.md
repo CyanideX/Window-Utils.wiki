@@ -1,14 +1,14 @@
 # Native
 
-`wu.Native` is the Lua side of WindowUtilsNative, a small RED4ext plugin that comes with WindowUtils. It gives you a microsecond clock, the game's own frame times, the game's memory use and a check for CET Window Manager. WindowUtils uses the same plugin for its window list and to read other mods' windows straight from ImGui, which is what makes [Override All Windows](guide#override-all-windows) flicker-free.
+`wu.Native` is the Lua side of WindowUtilsNative, a small RED4ext plugin that comes with WindowUtils. It gives you a microsecond clock, the game's own frame times and the game's memory use. WindowUtils uses the same plugin for its [window list](windows) and to read other mods' windows straight from ImGui, which is what makes [Override All Windows](guide#override-all-windows) flicker-free.
 
 Everything here works without the plugin: `Now` falls back to CET's `os.clock` and the rest return nil. So you can call it whether or not your players have RED4ext.
 
 ## Installing
 
-The plugin is in the WindowUtils download at `red4ext/plugins/WindowUtils/WindowUtilsNative.dll`, and needs [RED4ext](https://github.com/WopsS/RED4ext). When it's loaded, the RED4ext log says so, and the [Performance window](profiler#native-and-override-all) shows its version at the bottom.
+The plugin is in the WindowUtils download at `red4ext/plugins/WindowUtils/WindowUtilsNative.dll`, and needs [RED4ext](https://github.com/WopsS/RED4ext). When it's loaded, the RED4ext log says so, and the Plugin row in the [Performance window](profiler)'s System section shows its version.
 
-It doesn't hook or patch the game, so a game update doesn't break it. It does read CET's ImGui, and it checks that ImGui is the version it knows first. If a CET update changes ImGui, the live window reader switches itself off and Override All Windows falls back to working without it; the clock, frame times and window list keep working.
+It doesn't hook or patch any game code, so a game update doesn't break it. It does read CET's ImGui, and it checks that ImGui is the version it knows first. If a CET update changes ImGui, the live window reader switches itself off and Override All Windows falls back to working without it. The clock, frame times and window list keep working.
 
 ## Quick Start
 
@@ -56,7 +56,9 @@ Seconds since the plugin loaded, to the microsecond. Without the plugin it's `os
 
 ### `Native.FrameStats()`
 
-The game's frame times over its last 1024 frames, timed on the game's main loop, so frame generation doesn't add fake frames.
+The game's frame times over the last 1024 recorded frames, timed on the game's main loop, so frame generation doesn't add fake frames.
+
+The game frame timer only runs while the [Performance window](profiler) records, since it'd cost every frame otherwise. Until something's been recorded every value is 0. After recording stops you keep getting the last recording.
 
 **Returns:** `avg, p99, worst, low1, hitches, held, total, last`, or nil without the plugin
 
@@ -68,33 +70,18 @@ The game's frame times over its last 1024 frames, timed on the game's main loop,
 | low1 | Average of the slowest 1% in ms |
 | hitches | Frames that took over twice the median |
 | held | Frames the numbers cover, up to 1024 |
-| total | Frames since the plugin loaded |
+| total | Frames recorded since recording last started |
 | last | The last frame in ms |
 
 ### `Native.FrameTimes(out)`
 
-Fills `out` with the last frame times in ms, oldest first. It's cleared first, so reuse one table rather than making a new one each time.
+Fills `out` with the frame times `FrameStats` covers, in ms, oldest first. It's cleared first, so reuse one table rather than making a new one each time.
 
 **Returns:** `table|nil` - `out`, or nil without the plugin
 
 ### `Native.ProcessMemory()`
 
 **Returns:** `private, workingSet, peak` - the game's memory in MB, or nil without the plugin
-
-### `Native.WindowManager()`
-
-Whether CET Window Manager is around.
-
-**Returns:** `table` - `{ dll, class, modFolder, version }`
-
-| Field | Description |
-|-------|-------------|
-| dll | Its RedCetWM plugin is loaded |
-| class | Its `RedCetWM` class is there for Lua |
-| modFolder | Its Lua mod folder is installed. nil when that can't be told (without WindowUtilsNative) |
-| version | Its plugin's version, like `"2.1.0"`, or nil |
-
-It's the same table every call, so read it rather than keeping it. This can only say Window Manager is there: its hidden and locked windows live in its own Lua environment, and CET doesn't share one mod's globals with another.
 
 ### `Native.Stats()`
 

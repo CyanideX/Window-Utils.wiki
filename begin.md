@@ -1,6 +1,6 @@
 # Begin / End
 
-Drop-in replacements for `ImGui.Begin` / `ImGui.End`. Handles window registration, grid snapping, animation, and collapsed-state tracking automatically — no separate `Update()` call needed.
+Drop-in replacements for `ImGui.Begin` / `ImGui.End`. Grid snapping, animation and collapsed-size tracking come with them, so there's no separate `Update()` call.
 
 ## Quick Start
 
@@ -15,13 +15,13 @@ registerForEvent("onDraw", function()
 end)
 ```
 
-That's it. Grid snapping, animations, and collapse tracking all happen inside `Begin`/`End`. Works identically whether WindowUtils is installed or not — the `or ImGui` fallback passes calls straight through to native ImGui.
+The `or ImGui` fallback means the same code runs when WindowUtils isn't installed: the calls just go straight to ImGui.
 
 ## API
 
 ### `wu.Begin(windowName, ...)`
 
-Drop-in replacement for `ImGui.Begin`. Accepts the same arguments plus an optional trailing opts table.
+Takes the same arguments as `ImGui.Begin`, plus an optional opts table at the end.
 
 ```lua
 -- Minimal
@@ -40,11 +40,11 @@ local visible, open = wu.Begin("My Window", true, ImGuiWindowFlags.NoResize)
 if wu.Begin("My Window", { skip = isDocked }) then ... end
 ```
 
-Returns the same values as `ImGui.Begin`. If `pOpen` was passed, returns `visible, pOpenOut`.
+A single number after the name is read as flags, and anything else as `pOpen`. Returns the same values as `ImGui.Begin`: `visible`, plus `pOpenOut` if you passed `pOpen`.
 
 ### `wu.End()`
 
-Drop-in replacement for `ImGui.End`. Always call this after `wu.Begin`, regardless of whether the window is visible.
+Replaces `ImGui.End`. Always call it after `wu.Begin`, whether the window is visible or not.
 
 ```lua
 if wu.Begin("My Window") then
@@ -55,29 +55,29 @@ wu.End()  -- always call End
 
 ## Opts Table
 
-Pass a table as the last argument to control per-call behavior:
+Pass a table as the last argument:
 
 | Option | Type | Description |
 |--------|------|-------------|
-| `skip` | boolean | Skip `Update()` this frame. Window stays registered but won't snap or animate. Only the literal value `true` skips. Useful when docking or embedding. |
-| `ignored` | boolean | Mark window as permanently ignored on first call. No management, no grid snap. Written to disk and also sets locked, so it's listed under Locked in the browser. |
-| `pOpen` | boolean | Accepted for older code and ignored. For a close button, pass `pOpen` as the second argument (see [Close Button](#close-button)) |
-| `size` | `{ w, h }` | Size the window opens at the very first time. After that its saved or dragged size wins. Reuse one table rather than building it every frame |
-| `cacheKey` | string | Name of the file the window's splitter sizes, toggles and saved popouts go to, instead of one named after the title. See [Saved layout](#saved-layout) |
+| `skip` | boolean | Skip `Update()` this frame. The window stays registered but won't snap or animate. Only the literal `true` skips. Handy when docking or embedding |
+| `ignored` | boolean | Ignore the window for good, read on its first call. No management, no grid snap. Saved to disk, and it's listed under Locked in the browser |
+| `pOpen` | boolean | Ignored, only there for older code. For a close button, pass `pOpen` as the second argument (see [Close Button](#close-button)) |
+| `size` | `{ w, h }` | Size the window opens at the very first time, as a list: `{ 400, 300 }`. After that its saved or dragged size wins. Reuse one table rather than building it every frame |
+| `cacheKey` | string | Name of the file the window's splitter sizes, toggles and saved popouts go to, instead of one named after the title. See [Saved Layout](#saved-layout) |
 
 ```lua
 -- Skip grid management when docked
 if wu.Begin("Timeline", { skip = isDocked }) then ... end
 
--- Permanently ignore an overlay window
+-- Ignore an overlay window for good
 wu.Begin("##hitzone", { ignored = true })
 ```
 
 ## Saved Layout
 
-Splitters, toggle panels and popouts with `persist = true` remember their sizes and states between sessions. They save to a file in `WindowUtils/data/cache/` belonging to the window they're drawn in: `wu.Begin` tells them which window that is, so everything inside saves under it, and floating popouts save under the window that owns them.
+Splitters, toggle panels and popouts with `persist = true` remember their sizes and states between sessions. They save to a file in `WindowUtils/data/cache/` belonging to the window they're drawn in. `wu.Begin` tells them which window that is, so everything inside saves under it, and floating popouts save under the window that owns them.
 
-By default the file is named after the window's title, lower case with only letters and digits kept: "Echo Dev" saves to `echodev.json`. That has two weak spots. A title that changes (a count in it, a rename, a translation) starts a new file and the saved sizes seem lost, and two mods whose windows share a title share a file. `cacheKey` fixes both by naming the file yourself:
+By default the file is named after the window's title, lower case with only letters and digits kept: "Echo Dev" saves to `echodev.json`. A `"Title###id"` window goes by its id instead, so `"Echo Dev###echo_main"` saves to `echomain.json` whatever the title says. For plain titles that has two weak spots. A title that changes (a count in it, a rename, a translation) starts a new file and the saved sizes seem lost, and two mods whose windows share a title share a file. `cacheKey` fixes both by naming the file yourself:
 
 ```lua
 local MAIN_WINDOW = { cacheKey = "mymod" }   -- saves to data/cache/mymod.json
@@ -90,39 +90,41 @@ The key goes through the same clean-up as a title, so keep it to letters and dig
 
 ## Window Names and Stable IDs
 
-WindowUtils supports ImGui's `###` stable ID syntax. First-call setup keys on the `###id` part, so a changing display label doesn't set the window up again.
+WindowUtils follows ImGui's `###` rule: in `"Title###id"` only the `###id` part names the window, so the title in front can change every frame. Grid state, per-window config, the ignore and lock flags, `window_cache.json` and the intermod API all go by `"###id"`, and take either spelling.
 
 ```lua
--- First-call setup keys on "###mywin" no matter what the label says
+-- One window as far as WindowUtils is concerned, whatever the count says
 local title = string.format("Settings (%d)###mywin", count)
 if wu.Begin(title) then ... end
 wu.End()
+
+wu.SetWindowConfig("###mywin", { gridUnits = 1 })
 ```
 
-Geometry tracking is a different story. Grid snap state, per-window config, and the ignored/locked flags are keyed on the full name string you pass in, so a label that changes at runtime starts a fresh state entry each time it changes. If you rely on per-window config, animation state, or the intermod state API, keep the full window name constant and put the varying text somewhere else.
+A window named with plain `##` (`"Title##id"`) still goes by its whole name, the same as in ImGui, so keep that one constant.
 
 ## Window Tags
 
-Append a tag to any window name to control how WindowUtils handles it. Tags work with both `wu.Begin` and raw `ImGui.Begin`, and inside ImGui's `##` hidden ID syntax.
+Add a tag to any window name to change how WindowUtils treats it. Tags work with both `wu.Begin` and plain `ImGui.Begin`, and inside ImGui's `##` hidden ID.
 
 | Tag | Effect | Equivalent opts |
 |-----|--------|-----------------|
-| `-wui` | Ignored - no management, listed under Locked in the browser | `{ ignored = true }` |
+| `-wui` | Ignored: no management, listed under Locked in the browser | `{ ignored = true }` |
 
-Tags are the preferred approach for windows using raw `ImGui.Begin`. For `wu.Begin`, opts are equivalent and don't require changing the window name.
+Tags are the way to go for windows drawn with plain `ImGui.Begin`. With `wu.Begin`, the opts do the same without changing the window's name.
 
 ```lua
--- Raw ImGui.Begin - use tags
+-- Plain ImGui.Begin: use tags
 ImGui.Begin("##drag-wui")                    -- ignored
 ImGui.Begin("Depth Selection##wb-wui")       -- ignored, visible title kept
 
--- wu.Begin - opts are equivalent
+-- wu.Begin: opts do the same
 wu.Begin("##drag", { ignored = true })
 ```
 
-Tags are detected anywhere in the name, so they compose naturally with `##` IDs. The visible title is unaffected.
+A tag counts anywhere in the name. Put it after a `##` and it never shows in the title.
 
-Older names may still carry a `-wuo` tag, which used to mark a window as having a close button. It does nothing now and can stay or go: Override All Windows never opens another mod's window, so every window's own close button works as it is.
+Older names may still carry a `-wuo` tag. It does nothing and can stay or go.
 
 ## Close Button
 
@@ -144,17 +146,19 @@ end)
 
 ## Locking Windows
 
-There is no dedicated lock function. Ignoring a window from code locks it too, so its browser entry is read-only:
+Ignoring a window from code also locks it in the window browser, so the player can't change its settings there:
 
 ```lua
 wu.API.IgnoreWindow("##drag")            -- ignored + locked
 wu.Begin("##drag", { ignored = true })   -- ignored + locked on first call
 ```
 
-Locked windows appear under the "Locked" section in the browser with all controls disabled. `ignored` additionally means the window isn't managed or tracked at all.
+Locked windows show under "Locked" in the browser with every control greyed out. `ignored` also means WindowUtils doesn't manage or track the window at all.
+
+To pin a window to a spot on screen instead, use [`wu.Windows.Lock`](windows#windowslockname-owner-rect).
 
 ## Relationship to Update()
 
-`wu.Begin`/`wu.End` is the preferred integration path and replaces manual `Update()` calls entirely. If you're using the manual pattern, don't mix it with `wu.Begin` on the same window.
+`wu.Begin`/`wu.End` is the way to go and replaces manual `Update()` calls. If you're using the manual pattern, don't mix it with `wu.Begin` on the same window.
 
-For the manual pattern and its constraints, see the [Developer Guide](guide#quick-start).
+For the manual pattern and its rules, see the [Developer Guide](guide#quick-start).

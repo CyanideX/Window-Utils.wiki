@@ -1,6 +1,6 @@
 # Search
 
-Search/filter system that dims non-matching controls when a query is active.
+A search state that fades out controls that don't match what the user typed. Pair it with a bind context and the dimming happens on its own.
 
 The module is exposed as `wu.Search`.
 
@@ -11,10 +11,10 @@ local wu = GetMod("WindowUtils")
 local search = wu.Search
 local controls = wu.Controls
 
--- 1. Create a search state (once, in onInit)
+-- 1. Make a search state once, in onInit
 local searchState = search.new("my_settings")
 
--- 2. Define your settings with search metadata
+-- 2. Describe your settings
 local defs = {
     volume    = { label = "Volume", category = "audio", searchTerms = "sound level" },
     subtitles = { label = "Show Subtitles", category = "audio", searchTerms = "text captions" },
@@ -22,47 +22,48 @@ local defs = {
                   icon = "Eye", min = 60, max = 120, format = "%.0f" },
 }
 
--- 3. Create a bind context with search enabled
+-- 3. In onDraw: bind with search turned on, then draw
 local c = controls.bind(data, defaults, onSave, {
     search = searchState,
     defs = defs,
 })
-
--- 4. Render search bar + controls (in onDraw)
 controls.SearchBar(searchState, { cols = 12 })
 c:Checkbox("Show Subtitles", "subtitles")
-c:SliderFloat(nil, "fov")  -- icon, min, max, format from defs
+c:SliderFloat(nil, "fov")  -- icon, min, max and format come from defs
 ```
 
-When the user types in the search bar, non-matching controls automatically dim. No `beginDim`/`endDim` wrapping needed.
+Type in the search bar and the controls that don't match fade out. You don't wrap anything yourself.
 
 ## How It Works
 
-1. The search state tracks the current query and caches match results
-2. The bind context checks each control's def (label + searchTerms) against the query
-3. Non-matching controls get a reduced alpha style pushed before rendering and popped after
-4. Headers and sidebar entries can check category-level matches
+1. The search state holds the query, split into lowercase words.
+2. Each bound control builds its search text from its label and def, and asks the state whether it matches.
+3. A control that doesn't match is drawn at the state's `dimAlpha`.
+4. Headers ask whether anything in their category matches.
 
-The label passed to the control (e.g., "Show Subtitles") is automatically included in search matching. You only need `searchTerms` for extra keywords not in the label.
+A match needs every word of the query somewhere in the text, as a case-insensitive substring. "sub cap" matches "Show Subtitles text captions".
+
+The label counts automatically: the text you pass to `c:Checkbox`, or `label` from the def for everything else. Use `searchTerms` only for extra words that aren't in the label. A control with no def and no label has nothing to match against, so it never dims.
 
 ## Setting Definitions
 
-Each key in the defs table maps to a setting key in your data table:
+Each key in `defs` is the same key as in your data table:
 
 ```lua
 local defs = {
     myKey = {
-        label = "Display Label",        -- included in search matching automatically
-        category = "section.subsection", -- for header/sidebar dimming
-        searchTerms = "extra keywords",  -- additional search terms
-        tooltip = "Hover text",          -- shown on icon hover
-        icon = "IconName",               -- IconGlyphs key name (string)
-        min = 0, max = 100,              -- slider range
-        format = "%.1f",                 -- slider format string
-        percent = true,                  -- display as percentage
-        items = {"A", "B", "C"},         -- combo dropdown items
-        alwaysShowTooltip = true,        -- tooltip visible even when tooltips disabled
-        transform = {                    -- value conversion for display
+        label = "Display Label",         -- searched automatically
+        category = "section.subsection", -- for header and sidebar dimming
+        searchTerms = "extra keywords",  -- more words to match
+        tooltip = "Hover text",
+        icon = "IconName",               -- IconGlyphs key
+        min = 0, max = 100,              -- slider and drag range
+        format = "%.1f",
+        percent = true,                  -- show as a percentage of the range
+        items = {"A", "B", "C"},         -- combo items
+        alwaysShowTooltip = true,        -- show the tooltip even when tooltips are turned off
+        onChange = function(value, key) end,
+        transform = {                    -- convert between stored and shown value
             read = function(v) return v end,
             write = function(v) return v end,
         },
@@ -70,50 +71,99 @@ local defs = {
 }
 ```
 
-All fields are optional. Only include what you need.
+Every field is optional. Values you pass to the control yourself win over the def.
 
 ## Search Bar
 
-SearchBar and SearchBarPlain have moved to the controls module. They are now available as `controls.SearchBar()` and `controls.SearchBarPlain()`. See [controls](controls) for the full controls API.
+The search bars live in the controls module: `controls.SearchBar()` and `controls.SearchBarPlain()`. Both drive a search state, and both return the current query. Right-click the input to clear it.
 
 ```lua
 controls.SearchBar(searchState, { cols = 12 })
 ```
 
+`SearchBar` has a magnifier button on the left that turns into a clear button while there's a query.
+
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| cols | number | 12 | Column width (1-12 grid) |
-| width | number | nil | Explicit pixel width (overrides cols) |
+| cols | number | 12 | Width in grid columns (1-12) |
+| width | number | nil | Width in pixels, icon included. Overrides `cols` |
+| placeholder | string | `""` | Hint text in the empty input |
+| searchIcon | string | `"Magnify"` | IconGlyphs name for the idle icon |
+| clearIcon | string | `"MagnifyClose"` | IconGlyphs name for the clear icon |
+| searchTooltip | string | `"Search settings"` | Icon tooltip while empty |
+| clearTooltip | string | `"Clear search"` | Icon tooltip while there's a query |
+| elementId | string | nil | Reports the bar's bounds for [tutorial](tutorial) steps and [hints](hint) |
+
+The input takes up to 256 characters.
+
+## Plain Search Bar
+
+No magnifier, just placeholder text in the input.
+
+```lua
+controls.SearchBarPlain(searchState, {
+    cols = 12,
+    placeholder = "Search vehicles...",
+})
+```
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| cols | number | 12 | Width in grid columns (1-12) |
+| width | number | nil | Width in pixels. Overrides `cols` |
+| placeholder | string | `"Search..."` | Hint text in the empty input |
+| maxLength | number | 256 | Longest query |
+| clearIcon | boolean\|string | false | Show a clear button left of the input while there's a query. `true` uses the Close icon, a string picks another IconGlyphs name |
+| clearTooltip | string | `"Clear search"` | Tooltip on the clear button |
+
+```lua
+controls.SearchBarPlain(searchState, {
+    placeholder = "Filter items...",
+    clearIcon = true,
+})
+```
+
+See [inputs](inputs) for the rest of the input controls.
 
 ## Bind Context Options
 
 ```lua
 local c = controls.bind(data, defaults, onSave, {
-    search = searchState,       -- search state from search.new()
-    defs = defs,                -- setting definitions table
-    searchTooltips = false,     -- include tooltip text in search (default false)
+    search = searchState,   -- from search.new()
+    defs = defs,
+    searchTooltips = false, -- also search tooltip text (default false)
 })
 ```
 
-When `search` and `defs` are provided, all bind methods (`c:Checkbox`, `c:SliderFloat`, etc.) automatically handle search dimming.
+With `search` and `defs` set, every bound control (`c:Checkbox`, `c:SliderFloat` and the rest) dims itself.
 
-When `searchTooltips` is true, tooltip text is included in search matching for all controls. When false (default), tooltips are only included for controls without a text label (icon-only sliders, combos).
+Tooltips are left out of the search by default, except on controls with no label (icon-only sliders, combos), where the tooltip is all there is. `searchTooltips = true` adds them everywhere.
+
+For a control you draw yourself, wrap it with `c:BeginDim(key)` and `c:EndDim(dimmed)`. It uses the def for that key:
+
+```lua
+local dimmed = c:BeginDim("volume")
+ImGui.Button("Test sound")
+c:EndDim(dimmed)
+```
 
 ## Search-Aware Headers
 
-The bind context provides header methods that dim based on category matches:
+The bind context has headers that dim when nothing in their category matches:
 
 ```lua
--- Plain text header, dims when no controls in "audio" category match
+-- Plain text header
 c:Header("Audio Settings", "audio")
 
--- Section header with separator, dims when no "video" controls match
+-- Separator plus label, with 10 px before and 4 px after
 c:SectionHeader("Video", "video", 10, 4)
 ```
 
+Both take an optional last argument, a `HeaderIconGlyph` options table, for a clickable icon at the right end of the line.
+
 ## Categories
 
-Categories support dot-separated hierarchies for granular header control:
+Categories can nest with dots. A header for a parent covers everything under it:
 
 ```lua
 local defs = {
@@ -122,26 +172,26 @@ local defs = {
     sfxVol    = { label = "SFX Volume",    category = "audio.sfx" },
 }
 
--- Checks all sub-categories: audio.master, audio.music, audio.sfx
+-- Matches if anything in audio, audio.master, audio.music or audio.sfx matches
 c:Header("Audio", "audio")
 
--- Only checks audio.music
+-- Only audio.music
 c:SectionHeader("Music", "audio.music", 10, 0)
 ```
 
-The sidebar can use the parent category to check if any sub-category has matches:
+For a sidebar or anything else outside the bind context, ask the state directly:
 
 ```lua
 local dimmed = not searchState:isEmpty()
     and not searchState:categoryHasMatch("audio", defs)
 if dimmed then ImGui.PushStyleVar(ImGuiStyleVar.Alpha, searchState.dimAlpha) end
--- render sidebar button
+-- draw the sidebar button
 if dimmed then ImGui.PopStyleVar() end
 ```
 
 ## Separate Definitions File
 
-For larger mods, keep definitions in a separate module:
+For a bigger mod, keep the defs in their own module:
 
 ```lua
 -- modules/mydefs.lua
@@ -164,121 +214,90 @@ return mydefs
 ```lua
 -- init.lua
 local mydefs = require("modules/mydefs")
+local myDefs
 
 registerForEvent("onInit", function()
-    myDefs = mydefs.init()  -- call after IconGlyphs is available
+    myDefs = mydefs.init()
 end)
 ```
 
-## Plain Search Bar (Placeholder Text)
-
-A variant without the magnifying glass icon. Uses `InputTextWithHint` to show placeholder text inside the input that disappears when the user starts typing.
-
-```lua
-controls.SearchBarPlain(searchState, {
-    cols = 12,
-    placeholder = "Search vehicles...",
-})
-```
-
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| cols | number | 12 | Column width (1-12 grid) |
-| placeholder | string | "Search..." | Hint text shown when input is empty |
-| maxLength | number | 256 | Maximum input length |
-| clearIcon | boolean | false | Show a clear (X) icon when query is active |
-| width | number | nil | Explicit pixel width (overrides cols) |
-
-With `clearIcon = true`, a close button appears to the left of the input when the query is non-empty:
-
-```lua
-controls.SearchBarPlain(searchState, {
-    placeholder = "Filter items...",
-    clearIcon = true,
-})
-```
-
-Both variants drive the same `SearchState`, so all dimming, caching, and category matching work identically.
-
 ## API Reference
 
-The search module exports only state management. SearchBar and SearchBarPlain rendering has moved to the controls module (`controls.SearchBar()` and `controls.SearchBarPlain()`).
+The module itself only makes and stores search states. The bars are in controls (see above).
 
 ### `search.new(id, opts?)`
 
-Create a new search state and register it under `id`. Calling it again with the same id replaces the registry entry with a fresh state.
+Make a search state and register it under `id`. Calling it again with the same id registers a fresh state in its place.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| id | string | - | Unique identifier |
-| opts.dimAlpha | number | 0.25 | Alpha for non-matching items |
+| id | string | - | Unique id. The search bars also use it in their widget ID |
+| opts.dimAlpha | number | 0.25 | Alpha for things that don't match |
 
-`dimAlpha` is the only option read. The returned state exposes `id`, `query`, `words`, `dimAlpha`, and its caches as plain fields; `dimAlpha` can be changed in place at any time.
+`dimAlpha` is the only option. It's a plain field on the state, so you can change it whenever you like. `query` and `words` are plain fields too, but set the query with `setQuery` so the caches reset.
 
-**Returns:** the new `SearchState` table.
+**Returns:** the new search state.
 
 ### `search.get(id)`
 
-Retrieve an existing search state by id, or nil.
+The state registered under `id`, or nil.
 
 ### `search.destroy(id)`
 
-Remove a search state from the registry. Call when dynamically created search states are no longer needed. Any reference you already hold keeps working, it is just no longer reachable via `search.get`.
+Drop a state from the registry, for search states you made on the fly. A reference you already hold keeps working, `search.get` just won't find it.
 
-### SearchState Methods
+### Search State Methods
 
-The instance method set is exactly: `setQuery`, `clear`, `getQuery`, `isEmpty`, `matches`, `categoryHasMatch`, `beginDim`, `endDim`.
+`setQuery`, `clear`, `getQuery`, `isEmpty`, `matches`, `categoryHasMatch`, `beginDim`, `endDim`.
 
 ### `state:matches(key, terms)`
 
-Test if a key matches the current query. Terms is a space-separated string. All query words must be found (case-insensitive substring match) for a match. Returns `true` when the query is empty and when `terms` is nil or an empty string.
+True if every query word is in `terms` (a space-separated string), ignoring case. Also true when the query is empty or `terms` is nil or `""`.
 
-Results are cached per `key`, invalidated when the query changes. The cache key is the `key` argument alone, so passing the same `key` with different `terms` under one query returns the first computed result for that key. Keep one key per searchable item.
+Results are cached by `key` until the query changes. The cache doesn't look at `terms`, so calling it with the same key and different terms gives you the first answer. Use one key per searchable thing.
 
 ### `state:categoryHasMatch(category, defs, includeTooltips?)`
 
-Test if any def in the category (or sub-categories) matches. Supports prefix matching with dot-separated categories. Returns `true` when the query is empty or `defs` is nil.
+True if any def in `category`, or under it (`category.something`), matches. Also true when the query is empty or `defs` is nil.
 
-Terms per def are built as `label`, plus `searchTerms`, plus `tooltip` when `includeTooltips` is true or the def has no `label`. Results are cached per category and invalidated on query change.
+Each def is searched as its `label` plus `searchTerms`, plus `tooltip` when `includeTooltips` is true or the def has no label. Cached per category until the query changes.
 
 ### `state:isEmpty()`
 
-Returns true if the query is empty.
+True when the query has no words. A query of only spaces counts as empty.
 
 ### `state:getQuery()`
 
-Returns the current query string.
+The query string as typed.
 
 ### `state:setQuery(text)`
 
-Set the query string. Invalidates cache if changed.
+Set the query. Does nothing if it's the same text, otherwise the caches reset.
 
 ### `state:clear()`
 
-Clear the query and invalidate cache.
+Empty the query and reset the caches.
 
-### `state:beginDim(key, terms, hide?)`
+### `state:beginDim(key, terms, hide?)` / `state:endDim()`
 
-Push dimming style if item does not match the current query. Returns whether the item should be rendered.
+For drawing your own filtered items without a bind context. `beginDim` returns whether to draw the item.
 
-- `hide = false` or omitted (default): non-matching items are dimmed but still rendered. Always returns `true`.
-- `hide = true`: non-matching items return `false` (caller skips rendering entirely). No style is pushed.
+- `hide` false or omitted: a non-match is pushed to `dimAlpha` and still drawn. Always returns true.
+- `hide = true`: a non-match returns false so you can skip it. Nothing is pushed.
 
-Both modes use `endDim()` to close. Consumers can wire the `hide` flag to a user setting to let users choose dim vs hide behavior.
+Always call `endDim()` afterwards. It only pops if `beginDim` pushed. Wiring `hide` to a setting lets players pick dim or hide:
 
 ```lua
--- Dim mode (default, backward-compatible)
+-- Dim
 searchState:beginDim(key, terms)
 controls.Button(label, style, w, 0)
 searchState:endDim()
 
--- Hide mode (controlled by a setting)
+-- Dim or hide, from a setting
 if searchState:beginDim(key, terms, settings.hideFiltered) then
     controls.Button(label, style, w, 0)
 end
 searchState:endDim()
 ```
 
-### `state:endDim()`
-
-Pop dimming style if it was pushed by `beginDim`. Safe to call even when `beginDim` returned false (no-op in that case).
+One state tracks one push at a time, so don't nest `beginDim` calls on the same state.

@@ -1,16 +1,17 @@
 # Expand
 
-Automatic window resizing for toggle panels. When a panel opens, the window grows; when it closes, the window shrinks. Supports three sizing modes, drag-to-resize, and position anchoring. Panel sizes are grid-aligned to prevent drift on repeated open/close cycles.
+Makes a window grow and shrink with a toggle panel. Open the panel and the window gets bigger by the panel's size, close it and the window shrinks back, so the main content never gets squeezed. There are three size modes, the bar can be dragged to resize, and left/top panels keep the window's far edge still.
 
-## Architecture
+When the window snaps to the grid, panel sizes round up to whole grid cells. That stops the window creeping a few pixels every time you open and close it.
 
-Expand uses a two-level design:
+## How It Fits Together
 
-1. **Content level**  - `splitter.toggle()` with `expand = true` calls `expand.init()`, `expand.cacheBase()`, and `expand.afterRender()` internally. These run inside child windows and only store state (never call `SetWindowSize`/`SetWindowPos`).
+Expand works on two levels, because only the window itself can be resized:
 
-2. **Window level**  - `expand.applyWindowSize(windowName)` must be called at the main window scope (inside `Begin()`/`End()`, outside any children) where `GetWindowSize()` returns the actual window dimensions.
+1. **Content level.** `splitter.toggle()` with `expand = true` calls `expand.init()`, `expand.cacheBase()` and `expand.afterRender()` for you. They run inside child windows and only store state. They never call `SetWindowSize` or `SetWindowPos`.
+2. **Window level.** `expand.applyWindowSize(windowName)` does the actual resizing. Call it inside your `Begin()`/`End()`, outside any child, where `GetWindowSize()` gives the real window size.
 
-You typically interact with expand through `splitter.toggle()` opts and one call to `expand.applyWindowSize()`. Direct `expand.*` calls are only needed for auto mode measurement or programmatic control.
+So in practice it's toggle opts plus one `applyWindowSize` call. You only call the other `expand.*` functions for auto mode or odd cases.
 
 ## Quick Start
 
@@ -19,7 +20,7 @@ local wu = GetMod("WindowUtils")
 local split = wu.Splitter
 local expand = wu.Expand
 
--- Before Begin(): apply constraints with panel contribution
+-- Before Begin(): constraints that include the panel
 local basePct = split.getExpandConstraint("sidebar")
 local panelPx = split.getExpandSizePx("sidebar")
 if basePct then
@@ -42,7 +43,7 @@ if ImGui.Begin("MyWindow") then
         normalConstraintPct = 25,
     })
 
-    -- Window-level call: drives SetWindowSize/SetWindowPos
+    -- Window level: this is what resizes the window
     expand.applyWindowSize("MyWindow")
 end
 ImGui.End()
@@ -50,9 +51,11 @@ ImGui.End()
 
 ## Size Modes
 
+All three modes grow the window when the panel opens and shrink it when it closes. They differ in what a drag on the bar does.
+
 ### Fixed (default)
 
-The window grows/shrinks when the panel opens/closes or is dragged. The panel stays at its configured size. Dragging the bar adjusts the window width/height.
+The panel stays at its size. Dragging the bar resizes the window, so the main area gets bigger or smaller.
 
 ```lua
 split.toggle("panel", panels, {
@@ -63,11 +66,9 @@ split.toggle("panel", panels, {
 })
 ```
 
-**Drag behavior:** Window resizes. Panel size stays constant.
-
 ### Flex
 
-The window stays the same size. The panel takes space from the flex (main) panel. Dragging the bar redistributes space between the fixed and flex panels.
+Dragging the bar moves space between the panel and the main area, and the window stays put. If the user resizes the window by its edge, the panel keeps the same share of it.
 
 ```lua
 split.toggle("panel", panels, {
@@ -78,52 +79,49 @@ split.toggle("panel", panels, {
 })
 ```
 
-**Drag behavior:** Panel resizes. Window stays constant. Manual window resize maintains the panel/window ratio.
-
 ### Auto
 
-The panel size is driven by its content (measured each frame via `expand.setMeasuredSize()`). The window grows/shrinks to fit. Dragging the bar adds/removes extra space around the content.
+The panel is as big as its content. You measure the content each frame and report it with `expand.setMeasuredSize()`, and the window follows. Dragging the bar works like fixed mode: the window and main area change, the panel stays at the measured size.
 
 ```lua
 split.toggle("panel", panels, {
     expand = true,
     windowName = "MyWindow",
     sizeMode = "auto",
-    size = 200,  -- initial size before first measurement
+    size = 200,  -- used until the first measurement
 })
 
--- Inside the panel content callback, measure and report:
-local contentHeight = ImGui.GetCursorPosY()
-expand.setMeasuredSize("panel", contentHeight)
+-- Inside the panel's content callback, after drawing:
+expand.setMeasuredSize("panel", ImGui.GetCursorPosY())
 ```
-
-**Drag behavior:** Window resizes (same as fixed). Panel stays at measured content size.
 
 ## Toggle Options (expand mode)
 
-These opts are passed to `splitter.toggle()` to enable expand mode:
+Pass these to `splitter.toggle()`:
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| expand | boolean | false | Enable expand mode |
-| windowName | string |  - | ImGui window name (must match `Begin()`) |
-| sizeMode | string | "fixed" | `"fixed"`, `"flex"`, or `"auto"` |
-| size | number\|string | 200 | Panel size in pixels or percentage |
-| side | string | "left" | `"left"`, `"right"`, `"top"`, `"bottom"` |
-| normalConstraintPct | number\|nil | nil | Base max-size constraint as display % (without panel) |
+| expand | boolean | false | Turn expand mode on |
+| windowName | string | - | Same name you pass to `Begin()`. Required |
+| sizeMode | string | "fixed" | `"fixed"`, `"flex"` or `"auto"` |
+| size | number\|string | 200 | Panel size, pixels or `"25%"` |
+| side | string | "left" | `"left"`, `"right"`, `"top"` or `"bottom"` |
+| normalConstraintPct | number\|nil | nil | Max window size without the panel, as a % of the display |
 
-`windowName` is mandatory here, because expand indexes its panels by window name. `splitter.toggle` with `expand = true` and no `windowName` logs `expand.init: '<id>' requires opts.windowName` and skips registration, so expand mode silently does nothing.
+`windowName` is required because expand files its panels by window. Leave it out and you get `expand.init: '<id>' requires opts.windowName` in the log and expand mode does nothing.
 
-Of these, `sizeMode`, `size`, and `side` are re-read every frame by `splitter.toggle`. `windowName` and `normalConstraintPct` are captured when the panel state is created and ignored afterwards. See [toggle](toggle) for the full option lifetime table.
+`size`, `sizeMode` and `normalConstraintPct` can change at runtime. Switching `sizeMode` throws away any drag or measured size and resizes the window once to settle. `side` is fixed for expand from the first call: the toggle redraws on a new side, but the window resize and anchoring keep using the old one. `windowName` can change too, but expand logs a warning, since it usually means two mods picked the same panel id. See [toggle](toggle) for the rest of the toggle options.
+
+With the toggle's `persist` option set, the panel's size is saved with its open state and comes back next session.
 
 ## Constraint Sizing
 
-When `normalConstraintPct` is set, the expand system provides two values for building window constraints:
+If you set size constraints on the window, the max has to grow with the panel or the window can't get bigger. With `normalConstraintPct` set you get two values to build them from:
 
-- `splitter.getExpandConstraint(id)` - returns `normalConstraintPct` (the base max without panel)
-- `splitter.getExpandSizePx(id)` - returns the panel's current pixel contribution (0 when closed, animated during toggle, grid-aligned when settled)
+- `splitter.getExpandConstraint(id)` gives back `normalConstraintPct`, the max without the panel.
+- `splitter.getExpandSizePx(id)` gives the pixels the panel adds right now: 0 when closed, the live size while it animates or the bar is dragged, the full (grid-aligned) size when open.
 
-Add the panel contribution to both min and max constraints:
+Add the panel's pixels to both min and max:
 
 ```lua
 local basePct = split.getExpandConstraint("panel")
@@ -136,187 +134,193 @@ if basePct then
 end
 ```
 
-The smooth transition during open/close comes from `getExpandSizePx` returning the toggle's animated panel size. No separate constraint animation is needed.
+`getExpandSizePx` follows the toggle's own animation, so the constraints open smoothly with the panel. No separate constraint animation needed.
+
+On the very first frame the toggle hasn't drawn yet, so `getExpandSizePx` returns 0 and the window can pop for a frame. `split.registerToggle(id, windowName)` before `Begin()` lets it fall back to the window cache. See [toggle](toggle) for what that covers.
 
 ## Expand API
 
-These functions are exposed on `wu.Expand`. Most are called internally by `splitter.toggle()`  - you only need them for auto mode or programmatic control.
+All of these are on `wu.Expand`. `splitter.toggle()` calls most of them for you.
 
 ### Content-Level Functions
 
-These run inside child windows and only store state. Called internally by `splitter.toggle()`.
+Safe inside child windows. They only store state.
 
 #### `init(id, opts)`
 
-Register or update an expand panel configuration. Idempotent  - safe to call every frame. On first call, creates the panel state; on subsequent calls, only `size` and `sizeMode` are refreshed. `windowName`, `side`, and `normalConstraintPct` are captured once and later values are ignored. Switching `sizeMode` clears the mode-specific drag/measure state and forces one settling resize.
-
-`windowName` must be a non-nil string, since `init` files the panel under its window in an internal index. A missing name logs `expand.init: '<id>' requires opts.windowName` and returns early, leaving the panel unregistered.
+Registers a panel, or updates it. Safe to call every frame, and `splitter.toggle()` does.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| id | string | Panel identifier (same id used with `splitter.toggle`) |
-| opts | table | Configuration table (see below) |
+| id | string | Panel id, the same one you give `splitter.toggle` |
+| opts | table | See below |
 
 **opts fields:**
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| windowName | string |  - | ImGui window name (must match `Begin()`) |
-| side | string | "right" | `"left"`, `"right"`, `"top"`, `"bottom"` |
+| windowName | string | - | Same name you pass to `Begin()`. Required |
+| side | string | "right" | `"left"`, `"right"`, `"top"` or `"bottom"`. First call only |
 | size | number | 200 | Panel size in pixels |
-| sizeMode | string | "fixed" | `"fixed"`, `"flex"`, or `"auto"` |
-| normalConstraintPct | number\|nil | nil | Base max-size constraint as display % |
+| sizeMode | string | "fixed" | `"fixed"`, `"flex"` or `"auto"` |
+| normalConstraintPct | number\|nil | nil | Max window size without the panel, as a % of the display |
+| restoredDragSize | number\|nil | nil | Starting drag size. The toggle passes in the saved one. First call only |
+
+A missing or empty `windowName` logs `expand.init: '<id>' requires opts.windowName` and returns without registering anything. On later calls `size` and `sizeMode` are refreshed, and `normalConstraintPct` when you pass one. A different `windowName` moves the panel to that window and logs a one-time warning.
 
 #### `onToggle(id, isOpen)`
 
-Signal a toggle event. Marks the panel as unsettled so `applyWindowSize` will resize the window on the next frame.
+Tells expand the panel just opened or closed, so `applyWindowSize` resizes the window on the next frame.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| id | string | Panel identifier |
-| isOpen | boolean | New open state (after the toggle) |
+| id | string | Panel id |
+| isOpen | boolean | The new state, after the toggle |
 
 #### `cacheBase(id, totalAvail, panelSize)`
 
-Cache the content-region available space. Only updates `baseAvail` when the panel has been closed for 2+ frames, ensuring `SetWindowSize` lag has resolved.
+Remembers how much room the content has without the panel. It only takes a new value once the panel has been closed for two frames, because `SetWindowSize` takes a frame to land and anything earlier is wrong.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| id | string | Panel identifier |
-| totalAvail | number | Current content region available (from `GetContentRegionAvail`) |
+| id | string | Panel id |
+| totalAvail | number | Content region available, from `GetContentRegionAvail` |
 | panelSize | number | Current animated panel size (0 when closed) |
 
 #### `getBaseAvail(id)`
 
-Get the cached base content-region available space. This is the "naked" content width/height before any expand panels are added.
+The content room without the panel, as cached by `cacheBase`.
 
 **Returns:** `number|nil`
 
 #### `getTargetSize(id)`
 
-Get the effective panel target size, grid-aligned. In auto mode this is the committed measured size, which lags `setMeasuredSize` by one frame to avoid jitter, falling back to the raw measurement before anything has been committed. In fixed and flex modes it is `dragSize` when a drag size exists (flex drag, or a size restored from persistence), otherwise the configured `panelSizePx`. The returned value is rounded up to the next grid unit boundary when grid snapping is enabled.
+The size the panel should be when fully open, rounded up to whole grid cells when the window snaps to the grid.
 
-**Returns:** `number|nil` - nil when the id is unknown, or in auto mode before the first measurement
+- Auto mode: the measured size the window was last resized for. It runs a frame behind `setMeasuredSize` on purpose, otherwise the panel jitters. Before the first resize it's the raw measurement.
+- Fixed and flex: the drag size if there is one (a flex drag, or a size restored from a save), otherwise the configured size.
+
+**Returns:** `number|nil`. Nil for an unknown id, or in auto mode before anything was measured.
 
 #### `setMeasuredSize(id, size)`
 
-Report measured content size for auto mode. Call this inside the panel's content callback after rendering.
+Reports the content size for auto mode. Call it inside the panel's content callback, after drawing.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| id | string | Panel identifier |
-| size | number | Measured content extent in pixels |
+| id | string | Panel id |
+| size | number | Measured content size in pixels |
 
 #### `applyDrag(id, delta, dirMul)`
 
-Apply drag delta to an expand panel. In fixed mode, adjusts the window via `dragOffset`. In flex mode, adjusts the panel size via `dragSize`.
+Feeds a bar drag in. Fixed and auto modes resize the window, flex mode resizes the panel.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| id | string | Panel identifier |
-| delta | number | Cumulative drag delta in pixels (from `GetMouseDragDelta`) |
-| dirMul | number | Direction multiplier: `+1` for right/bottom, `-1` for left/top |
+| id | string | Panel id |
+| delta | number | Total drag distance so far in pixels, from `GetMouseDragDelta` |
+| dirMul | number | `1` for right/bottom panels, `-1` for left/top |
 
 #### `commitDrag(id)`
 
-Finalize drag state. In fixed mode, commits the drag offset to the window base dimensions. In flex mode, clears the drag start reference and lets the ratio reconciliation phase handle it.
+Ends a drag. Fixed and auto modes fold the drag into the window's base size. Flex mode just clears the drag start.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| id | string | Panel identifier |
+| id | string | Panel id |
 
 #### `afterRender(id, panelSize, isAnimating, isDragging)`
 
-Store per-frame panel state for `applyWindowSize()` to consume. Called after the panel content has been rendered.
+Stores this frame's panel state for `applyWindowSize`. Call it after the panel content has drawn.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| id | string | Panel identifier |
+| id | string | Panel id |
 | panelSize | number | Current animated panel size |
-| isAnimating | boolean | Whether the splitter animation is in progress |
-| isDragging | boolean | Whether the user is currently dragging the expand bar |
+| isAnimating | boolean | Whether the panel is mid-animation |
+| isDragging | boolean | Whether the user is dragging the bar |
 
 ### Window-Level Functions
 
-Must be called at main window scope (inside `Begin()`/`End()`, outside any children).
-
 #### `applyWindowSize(windowName)`
 
-Drive window resizing for all expand panels on a window. **Must be called at window scope** (inside `Begin()`/`End()`, outside any child windows).
+Resizes the window for every expand panel on it. **Call it at window scope**: inside `Begin()`/`End()`, outside any child window.
 
-Handles: panel contribution summing, base dimension tracking, resize determination, manual resize detection, and position anchoring for left/top panels.
+It adds up the panels, keeps track of the window's size without them, notices when the user resizes the window by hand, and moves the window for left/top panels so their far edge stays put. Does nothing for a window with no expand panels.
 
 ### Constraint and Control Functions
 
 #### `getConstraint(id)`
 
-Get the base max constraint percentage (without panel contribution). Returns `normalConstraintPct` as configured in `init`, or nil if not configured.
+The `normalConstraintPct` the panel was given, or nil if it has none.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| id | string | Panel identifier |
+| id | string | Panel id |
 
-**Returns:** `number|nil`  - base max constraint as display %
+**Returns:** `number|nil`, max window size without the panel as a % of the display
 
 #### `getConstraintSizePx(id, isOpen)`
 
-Get the current panel size contribution in pixels for constraint adjustment. Returns the live panel size while dragging or animating, the grid-aligned panel size when open and settled, and 0 when closed or when the id is unknown.
+The pixels the panel adds to the window right now: the live size while dragging or animating, the grid-aligned full size when open, 0 when closed or for an unknown id.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| id | string | Panel identifier |
-| isOpen | boolean | Current open state |
+| id | string | Panel id |
+| isOpen | boolean | Whether the panel is open |
 
-**Returns:** `number`  - pixels to add to min/max constraints
+**Returns:** `number`, pixels to add to the min and max constraints
 
 #### `setOpen(id, isOpen)`
 
-Mark an expand panel as needing a window resize for the given state. This is the same code path as `onToggle`: it does not open or close anything on its own, because the open state lives in the splitter toggle, not in expand.
+Same as `onToggle`. It doesn't open or close anything, because the open state belongs to the splitter toggle. It only tells expand to resize for that state.
 
-To actually open or close a panel programmatically, call `splitter.setToggle(id, open)`, which flips the toggle and notifies expand for you.
+To open or close a panel from code, call `splitter.setToggle(id, open)`. That flips the toggle and tells expand for you.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| id | string | Panel identifier |
-| isOpen | boolean | State the window should be resized for |
+| id | string | Panel id |
+| isOpen | boolean | State to resize the window for |
 
 #### `destroy(id)`
 
-Remove all internal state for an expand panel. Also removes the panel from its window's panel index. If the last panel on a window is destroyed, the window's base dimensions are also cleaned up.
+Drops the panel's state and takes it off its window. When the last panel on a window goes, the window's stored base size goes too. `splitter.destroy(id)` doesn't call this, so call both for a dynamic expand toggle.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| id | string | Panel identifier |
+| id | string | Panel id |
 
 ## Interaction
 
-### Double-Click Toggle
+### Toggling
 
-Double-clicking the toggle bar opens/closes the panel. Works in all three size modes. Pass `toggleOnClick = true` to `splitter.toggle` for single-click toggling instead; drag still works, and a drag cancels the pending toggle.
+Double-click the bar to open or close the panel. Pass `toggleOnClick = true` to `splitter.toggle` for a single click instead. Dragging still works, and starting a drag cancels the click.
+
+Without `toggleOnClick` the bar shows a grip icon. With it, the bar shows an arrow until you drag.
 
 ### Drag to Resize
 
-Dragging the toggle bar resizes the panel, but only while the panel is open and its animation has finished. On a closed or still-animating panel the bar shows the hand cursor and drags are ignored.
+The bar only drags while the panel is open and done animating. Otherwise it shows a hand cursor and drags are ignored. While it can drag, it shows a resize cursor.
 
-- **Fixed/Auto:** Window grows or shrinks. Bar shows resize cursor.
-- **Flex:** Panel redistributes space within the window. Bar shows resize cursor.
+- **Fixed and auto:** the window grows or shrinks.
+- **Flex:** space moves between the panel and the main area inside the window.
 
-Drag offsets persist across toggle cycles  - closing and reopening the panel keeps any size adjustment.
+A drag sticks when you close and reopen the panel.
 
 ### Position Anchoring
 
-For `left` and `top` side panels, the window's right/bottom edge stays anchored during animation and drag. This prevents the content area from visually jumping.
+For `left` and `top` panels, the window's right or bottom edge stays still while the panel animates or is dragged. Otherwise the window would grow away from the panel and the content would jump.
 
 ## Examples
 
-### Fixed Mode  - Settings Sidebar
+### Fixed Mode, Settings Sidebar
 
 ```lua
 local wu = GetMod("WindowUtils")
 local split = wu.Splitter
 local expand = wu.Expand
 
--- Pre-Begin constraint
+-- Before Begin
 local basePct = split.getExpandConstraint("settings")
 local panelPx = split.getExpandSizePx("settings")
 if basePct then
@@ -347,7 +351,7 @@ end
 ImGui.End()
 ```
 
-### Flex Mode  - Resizable Inspector
+### Flex Mode, Resizable Inspector
 
 ```lua
 split.toggle("inspector", {
@@ -364,22 +368,20 @@ split.toggle("inspector", {
 expand.applyWindowSize("Editor")
 ```
 
-### Auto Mode  - Dynamic Content Panel
+### Auto Mode, Panel That Fits Its Content
 
 ```lua
 split.toggle("details", {
     { content = function()
-        -- Render variable-height content
         for _, item in ipairs(items) do
             ImGui.Text(item.name)
         end
-        -- Report measured size
         expand.setMeasuredSize("details", ImGui.GetCursorPosY())
     end },
     { content = drawMain },
 }, {
     side = "bottom",
-    size = 100,  -- initial estimate
+    size = 100,  -- until the first measurement
     expand = true,
     windowName = "MyApp",
     sizeMode = "auto",
@@ -388,10 +390,10 @@ split.toggle("details", {
 expand.applyWindowSize("MyApp")
 ```
 
-### Multiple Expand Panels on One Window
+### Two Expand Panels on One Window
 
 ```lua
--- Left sidebar + bottom details  - both expand the same window
+-- Left sidebar and bottom details both grow the same window
 split.toggle("sidebar", {
     { content = drawSidebar },
     { content = function()
@@ -414,7 +416,7 @@ split.toggle("sidebar", {
     sizeMode = "fixed",
 })
 
--- Single call handles both panels
+-- One call covers both
 expand.applyWindowSize("App")
 ```
 

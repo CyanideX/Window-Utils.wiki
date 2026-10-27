@@ -1,6 +1,6 @@
 # API
 
-Public interface for other mods to control WindowUtils programmatically.
+`wu.API` lets other mods open WindowUtils' settings window, read and change its settings, and query or hide windows WindowUtils manages.
 
 ## Quick Start
 
@@ -11,7 +11,7 @@ local api = wu.API
 -- Toggle the settings window
 api.Toggle()
 
--- Read and modify settings
+-- Read and change settings
 local s = api.Get()
 print(s.gridEnabled)
 
@@ -22,15 +22,17 @@ api.Set({ gridEnabled = false, animationDuration = 0.3 })
 
 | Function | Description |
 |----------|-------------|
-| `api.Toggle()` | Toggle the settings window open/closed |
+| `api.Toggle()` | Open or close the settings window |
 | `api.Show()` | Open the settings window |
 | `api.Hide()` | Close the settings window |
-| `api.IsVisible()` | Check if the settings window is currently open |
+| `api.IsVisible()` | Whether the settings window is open |
 
 **Returns:** `api.IsVisible()` returns `boolean`
 
+All three switches save `showGuiWindow` to disk. The window only draws while the CET overlay is open.
+
 ```lua
--- Add a button to your mod that opens WindowUtils settings
+-- A button in your mod that opens WindowUtils' settings
 local WindowUtils = GetMod("WindowUtils")
 if WindowUtils then
     if ImGui.Button("Window Utils Settings") then
@@ -43,36 +45,40 @@ end
 
 ### `api.Get()`
 
-Get the current master settings table (mutable reference). Changes take effect immediately. Call `api.Save()` to persist after direct modifications.
+The live settings table. Writes to it take effect straight away but aren't saved, so call `api.Save()` after.
 
 **Returns:** `table` - live settings table
 
 ```lua
 local s = api.Get()
-s.blurOnOverlayOpen = true
+s.tooltipsEnabled = false
 api.Save()
 ```
 
+`api.Reset()` swaps in a new table, so call `api.Get()` again afterwards rather than keeping the old one.
+
 ### `api.GetDefaults()`
 
-Get the default settings table (read-only reference). Writes will error.
+The default settings, read-only. Writing to it throws an error.
 
 **Returns:** `table` - frozen defaults table
 
 ```lua
 local defaults = api.GetDefaults()
-print(defaults.gridUnits)  -- inspect default values
+print(defaults.gridUnits)
 ```
 
 ### `api.Set(settingsTable)`
 
-Apply multiple settings at once with validation. Validates each key, writes valid ones, saves to disk, and handles side effects (e.g., invalidating the grid cache when `gridUnits` changes). Invalid keys or values are skipped with a debug message.
+Sets several settings at once. Each value has to be the same type as the setting, and a few get extra checks (`gridUnits` and `animationDuration` above 0, `easeFunction` a known name). Bad values are skipped with a debug message, and keys WindowUtils doesn't have are skipped quietly. It saves to disk half a second after the last change, so a mod that calls it every frame doesn't write every frame.
+
+Changes act the way they do from the settings window. A new `gridUnits` resizes the grid straight away.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| settingsTable | table | Key-value pairs of settings to apply |
+| settingsTable | table | Settings to change |
 
-**Returns:** `boolean` - true if any settings were applied
+**Returns:** `boolean` - true if any value was valid, even if nothing changed
 
 ```lua
 api.Set({
@@ -82,30 +88,42 @@ api.Set({
 })
 ```
 
+### `api.IsBlurAvailable()`
+
+Whether background blur can run. Blur is waiting on XUtils 2, so this is false until that's out. `blurOnOverlayOpen`, `blurOnDragOnly` and `blurIntensity` can still be read, set and saved, they just do nothing yet. Check this before showing your own blur toggle.
+
+**Returns:** `boolean`
+
+```lua
+if api.IsBlurAvailable() then
+    api.Set({ blurOnOverlayOpen = true })
+end
+```
+
 ### `api.Save()`
 
-Persist current settings to disk.
+Writes the settings to disk now.
 
 **Returns:** `boolean` - success
 
 ### `api.Reset()`
 
-Reset all settings to defaults, save to disk, and invalidate the grid cache.
+Puts every setting back to its default and saves. Per-window ignore and lock flags aren't touched.
 
 ### `api.Reload()`
 
-Reload settings from disk (discards in-memory changes) and invalidate the grid cache. Loaded values are validated, and invalid entries are rejected with a debug log and fall back to their defaults.
+Reads `settings.json` and `windows.json` again. Values in the file replace what's in memory. A value that fails the same checks as `api.Set` is skipped with a debug message and the in-memory one stays.
 
 ## Window Registration
 
-You don't need these. Both do nothing and are only kept so existing calls don't break. Registering a window used to tell Override All Windows about its close button; Override All never opens another mod's window now, so a close button works without it.
+You don't need these. Both do nothing and are only kept so existing calls don't break. Override All Windows never opens another mod's window, so its close button works without registering.
 
 ### `api.RegisterWindow(windowName, options)`
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| windowName | string | Window name (supports `###` stable ID syntax) |
-| options | table\|nil | Accepted and ignored, `hasCloseButton` included |
+| windowName | string | Window name |
+| options | table\|nil | Ignored |
 
 **Returns:** `boolean` - `true`, or `false` if `windowName` isn't a non-empty string or `options` isn't a table
 
@@ -117,10 +135,6 @@ You don't need these. Both do nothing and are only kept so existing calls don't 
 
 **Returns:** `boolean` - `true`, or `false` if `windowName` isn't a non-empty string
 
-```lua
-api.UnregisterWindow("My Window###mywin")
-```
-
 ## Window Ignore
 
 Keep windows out of [Override All Windows](guide#override-all-windows). An ignored window is never snapped, animated or touched in any way, and tutorials won't hide it either. Use this for chrome that has to stay put, like a taskbar.
@@ -129,21 +143,18 @@ Keep windows out of [Override All Windows](guide#override-all-windows). An ignor
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| windowName | string | ImGui window name to ignore/unignore |
-| ignored | boolean\|nil | `true` to ignore, `false` to unignore. Omitted means `true` |
+| windowName | string | Window name, full title or `###id` |
+| ignored | boolean\|nil | `true` to ignore, `false` to unignore. Leave it out for `true` |
 
-**Returns:** `boolean` - success (`true` even if already in requested state)
+**Returns:** `boolean` - `false` if `windowName` isn't a non-empty string, otherwise `true`
 
-The ignored flag and the locked flag are written together, so ignoring a window also locks it in the browser and unignoring unlocks it.
+Ignoring a window also locks it in the window browser, and unignoring unlocks it. It's saved to `data/windows.json` and only written when something changed.
 
-Validation:
-- Returns `false` and logs if `windowName` is not a non-empty string
-- Returns `true` without disk write if the window is already in the requested state
+Call it before the window's first `wu.Begin`. A window `wu.Begin` has already taken on stays managed for the session. For your own windows the [`ignored` option or `-wui` tag](begin#opts-table) does the same thing.
 
 ```lua
--- Ignore your mod's windows so Override All Windows doesn't snap them
 local wu = GetMod("WindowUtils")
-if wu and wu.API and wu.API.IgnoreWindow then
+if wu and wu.API then
     wu.API.IgnoreWindow("##MyModTaskbar", true)
     wu.API.IgnoreWindow("##MyModPopup", true)
 end
@@ -152,29 +163,27 @@ end
 wu.API.IgnoreWindow("##MyModTaskbar", false)
 ```
 
-Persists to `data/windows.json`. Takes effect on the next frame.
-
 ## Window Overrides
 
 ### `api.SetCloseButton(windowName, value?)` / `api.SetProbeSkip(windowName, enabled?)`
 
-Both do nothing and are only there so older mods that call them don't break. Override All Windows used to open other mods' windows to check on them, which is what these worked around: a close button that stopped working, and windows that flickered while being checked. It reads windows straight from ImGui now, so neither problem exists.
+Both do nothing and are only there so older mods that call them don't break. Override All Windows reads windows straight from ImGui and never opens them, so there's no close button or flicker to work around.
 
-**Returns:** `boolean` - `true`, or `false` if `windowName` is not a non-empty string. Nothing is saved.
+**Returns:** `boolean` - `true`, or `false` if `windowName` isn't a non-empty string. Nothing is saved.
 
 ## Drag-End Callback
 
-Register listeners that fire when a managed window's drag operation completes with a position or size change. Callbacks fire after the snap target is computed but before the snap animation begins, giving consumers the final resting position.
+Runs your function when a managed window is dropped somewhere new or resized. With grid snapping on, it runs once the snap target is worked out and before the snap animation starts, so you get where the window ends up.
 
-Supports multiple listeners (from different mods). Each listener is wrapped in pcall, so one misbehaving listener cannot break others or WindowUtils itself.
+Any number of mods can listen. Each call is wrapped in `pcall`, so one broken listener can't take down the others or WindowUtils.
 
 ### `api.OnDragEnd(fn)`
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| fn | function | Callback function receiving drag-end data |
+| fn | function | Called with the drag's details |
 
-**Returns:** `boolean` - `true` if registration succeeded, `false` if `fn` is not a function
+**Returns:** `boolean` - `true`, or `false` if `fn` isn't a function
 
 ### Callback Signature
 
@@ -184,24 +193,21 @@ function(windowName, preDrag, postDrag)
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| windowName | string | ImGui window name (same identifier used by WindowUtils state tracking) |
-| preDrag | table | Window geometry at drag start: `{ x, y, w, h, collapsed }` |
-| postDrag | table | Window geometry at computed final position: `{ x, y, w, h, collapsed }` |
+| windowName | string | The window's name, `###id` for a `Title###id` window |
+| preDrag | table | Where it was when the drag started: `{ x, y, w, h, collapsed }` |
+| postDrag | table | Where it ends up: `{ x, y, w, h, collapsed }` |
 
 **Geometry fields:**
-- `x`, `y` - window position in pixels
+- `x`, `y` - position in pixels
 - `w`, `h` - the size the window has when open. A collapsed window reports its open size too, never its title bar. With grid snapping on, `postDrag`'s size is the snapped size it opens to
 - `collapsed` - `true` when the window was dragged while collapsed
 
 If you save these rects to put a window back later, keep `collapsed` with them, or a window that was dragged collapsed comes back open.
 
-**Invocation timing:**
-- With grid enabled: fires after grid-snapped target position is computed, before animation starts
-- With grid disabled: fires with the raw release position
-
-**Behavior notes:**
-- Does NOT fire when a drag ends without a position or size change (grab and release at same spot)
-- Multiple registrations of the same function will cause it to fire multiple times per event
+Things to know:
+- With grid snapping off you get the raw release position.
+- It doesn't fire when the window is grabbed and let go in the same spot.
+- Registering the same function twice makes it run twice. There's no way to unregister.
 
 ### Example
 
@@ -217,35 +223,41 @@ end)
 
 ## Intermod: Window State
 
-Query and control WU-managed windows from other mods. These functions only work on windows WindowUtils has claimed, meaning windows drawn with `wu.Begin` or windows that call `wu.Update()` each frame.
+Query and hide windows WindowUtils manages: ones drawn with `wu.Begin` or run through `wu.Update()`. For any other mod's windows, use [`wu.Windows`](windows). All of these take the full title or `###id`.
 
 ### `api.IsManaged(windowName)`
 
-Check if a window is actively managed by WindowUtils (calls `core.update` each frame).
+Whether WindowUtils has taken the window on this session, through `wu.Begin` or `wu.Update()`.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| windowName | string | ImGui window name |
+| windowName | string | Window name |
+
+**Returns:** `boolean`
+
+### `api.IsWindowAnimating(windowName)`
+
+Whether WindowUtils is snapping or animating the window right now, so you can tell that apart from the player dragging it.
 
 **Returns:** `boolean`
 
 ### `api.GetState(windowName)`
 
-Read a managed window's current geometry. Returns nil if the window is not managed or hasn't rendered its first frame yet.
+Where WindowUtils last saw the window. That's the window's own last `wu.Begin` or `Update`, so if your mod draws first you get last frame's spot. It never opens or touches the window, so calling it every frame is fine.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| windowName | string | ImGui window name |
+| windowName | string | Window name |
 
-**Returns:** `table|nil` - `{ x, y, w, h, collapsed }`
+**Returns:** `table|nil` - `{ x, y, w, h, collapsed }`, or nil if the window isn't managed or hasn't been drawn yet
 
 | Field | Type | Description |
 |-------|------|-------------|
-| x | number | Window X position |
-| y | number | Window Y position |
-| w | number | Expanded width |
-| h | number | Expanded height |
-| collapsed | boolean | Whether the window is collapsed |
+| x | number | X position |
+| y | number | Y position |
+| w | number | Open width, also while collapsed |
+| h | number | Open height, also while collapsed |
+| collapsed | boolean | Whether it's collapsed |
 
 ```lua
 local state = api.GetState("My Window")
@@ -254,19 +266,15 @@ if state then
 end
 ```
 
-Always reflects the window's actual current-frame geometry, even for windows your mod doesn't own and regardless of draw order between mods.
-
-Call it when you need it (on a click, when hiding a window), not every frame. It opens the window invisibly to read it, and if your mod happens to draw before the window's own mod, that frame the window is drawn without its background. Once is invisible; every frame it flickers.
-
 ### `api.HideWindow(windowName)`
 
-Hide a managed window by moving it offscreen (10000, 10000) and collapsing it. Returns the captured geometry so it can be restored later. The move is queued and applied on the window's next update, and grid snap, drag detection, and animation stay suspended until it is restored.
+Parks a managed window at 10000, 10000 and collapses it on its next frame. It goes through the same hide list as [`wu.Windows.Hide`](windows#windowshidename-owner-rect), with `"API"` as the owner, so it stays hidden while another mod still hides it.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| windowName | string | ImGui window name |
+| windowName | string | Window name |
 
-**Returns:** `table|nil` - captured geometry `{ x, y, w, h, collapsed }`, or nil if not managed
+**Returns:** `table|nil` - where it was, from `GetState`, or nil if it isn't managed or hasn't been drawn yet
 
 ```lua
 local posData = api.HideWindow("My Window")
@@ -274,24 +282,26 @@ local posData = api.HideWindow("My Window")
 api.RestoreWindow("My Window", posData)
 ```
 
-The returned geometry comes from `GetState` internally, so it is always the window's real current-frame position, safe to persist directly.
-
 ### `api.RestoreWindow(windowName, posData)`
 
-Restore a hidden window to its previous position, or center it if posData is nil/invalid.
+Drops the `"API"` hide and puts the window back at `posData`. With `posData` nil it goes back where it was hidden from. If neither is usable it's centred.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| windowName | string | ImGui window name |
-| posData | table\|nil | Previously captured geometry from `HideWindow`, or nil to center |
+| windowName | string | Window name |
+| posData | table\|nil | What `HideWindow` returned, or nil |
 
-**Returns:** `boolean` - `true` if the restore was queued, `false` if the window is not managed
+**Returns:** `boolean` - `false` if the window isn't managed, otherwise `true`
 
-Coordinates at or beyond 9000 on either axis are treated as the programmatic hide zone and rejected, so the window is centered instead. Centering falls back to 400x300 when posData has no size. The restored window is also focused.
+Things to know:
+- A position at 9000 or more on either axis counts as hidden, so it's centred instead.
+- Centring uses `posData`'s size, else the window's own, else 400x300, cut down to fit the screen.
+- The window gets focus once it's back. If another owner still hides it, nothing moves, and it still returns `true`.
+- On a window nobody hid, `RestoreWindow(name)` centres it.
 
 ## Search and Modal
 
-Re-exports of the search and modal modules for convenience.
+The search and modal modules, also reachable from here.
 
 | Field | Description |
 |-------|-------------|
@@ -307,7 +317,7 @@ local modal = api.Modal
 
 ### `api.Info()`
 
-Print all settings keys with their current values to the CET console, sorted alphabetically. Keys that differ from their default also show the default value. Also shows quick-reference examples for `api.Get()` and `api.Set()`.
+Prints every setting and its value to the CET console, sorted by name. A setting that's not at its default shows the default next to it. It also prints a one-line `Get` and `Set` example.
 
 ```lua
 -- In the CET console:

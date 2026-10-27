@@ -1,6 +1,6 @@
 # Toggle Panels
 
-Standalone collapsible panels with animated slide in/out, expand mode for automatic window resizing, and persistence.
+A panel that slides open and shut next to your main content, with a bar to click. It can also grow the window instead of squeezing the content (expand mode), and it remembers whether it was open.
 
 ## Quick Start
 
@@ -8,13 +8,13 @@ Standalone collapsible panels with animated slide in/out, expand mode for automa
 local wu = GetMod("WindowUtils")
 local split = wu.Splitter
 
--- Left toolbar that collapses
+-- Toolbar on the left that collapses
 local isOpen = split.toggle("tools", {
     { content = drawToolbar },
     { content = drawCanvas },
 }, { side = "left", size = 180 })
 
--- Bottom status bar
+-- Status bar along the bottom
 split.toggle("status", {
     { content = drawStatusBar },
     { content = drawMainArea },
@@ -25,73 +25,73 @@ split.toggle("status", {
 
 ## `toggle(id, panels, opts?)`
 
-Standalone collapsible panel with animated slide in/out. `panels[1]` is the fixed/toggleable panel, `panels[2]` is the flex panel that fills remaining space.
+`panels[1]` is the panel that opens and closes. `panels[2]` fills the rest.
 
 | Parameter | Type | Default | Description | Read |
 |-----------|------|---------|-------------|------|
-| id | string | - | Unique toggle ID | - |
-| panels | table | - | Two-element array: `[1]` = fixed, `[2]` = flex. Both entries are required | every frame |
-| opts.side | string | "left" | `"left"`, `"right"`, `"top"`, or `"bottom"` | every frame |
-| opts.size | number\|string | 200 | Expanded size (pixels or percentage) | every frame |
-| opts.edgeFlush | boolean | false | Bar sits flush against window edge when collapsed (right/bottom only) | every frame |
+| id | string | - | Unique toggle id | - |
+| panels | table | - | `[1]` = toggled panel, `[2]` = main panel. Both are required | every frame |
+| opts.side | string | "left" | `"left"`, `"right"`, `"top"` or `"bottom"` | every frame |
+| opts.size | number\|string | 200 | Open size, pixels or percent | every frame |
+| opts.barWidth | number | ItemSpacing.x | Bar thickness | every frame |
+| opts.edgeFlush | boolean | false | Closed bar sits flush with the window edge (right/bottom only) | every frame |
 | opts.toggleOnClick | boolean | false | Expand mode only: single click toggles instead of double click | every frame |
-| opts.elementId | string\|nil | nil | Tutorial elementId for the toggle bar | every frame |
-| opts.expand | boolean | false | Enable expand mode (auto window resize) | every frame |
-| opts.sizeMode | string | "fixed" | `"fixed"`, `"flex"`, or `"auto"` (expand only) | every frame |
-| opts.defaultOpen | boolean | true | Initial open state | first call |
-| opts.speed | number | 6.0 | Animation speed multiplier | first call |
-| opts.animate | boolean | true | Enable open/close animation | first call |
-| opts.barWidth | number | ItemSpacing.x | Toggle bar thickness | first call |
+| opts.elementId | string\|nil | nil | Tutorial elementId for the bar | every frame |
+| opts.expand | boolean | false | Expand mode: the window resizes instead of the content | every frame |
+| opts.sizeMode | string | "fixed" | `"fixed"`, `"flex"` or `"auto"` (expand only) | every frame |
+| opts.normalConstraintPct | number\|nil | nil | Max window size without the panel, as a % of the display (expand only) | every frame |
+| opts.defaultOpen | boolean | true | Open on first use | first call |
+| opts.speed | number | 6.0 | Animation speed, higher is faster | first call |
+| opts.animate | boolean | true | Slide instead of snapping | first call |
 | opts.barBg | table\|nil | transparent | Idle bar background `{r,g,b,a}` | first call |
-| opts.windowName | string\|nil | nil | ImGui window name. **Required** when `expand = true`, and required by explicit `persist` | first call |
-| opts.normalConstraintPct | number\|nil | nil | Normal max-size constraint as display % (expand only) | first call |
-| opts.persist | string\|boolean\|nil | nil | Explicit persistence mode: `"auto"` (restore on load), `"manual"` (save but don't auto-restore), `true` (same as "auto"), or nil/false (use automatic layout cache). Requires `windowName`. | first call |
+| opts.windowName | string\|nil | nil | Same name you pass to `Begin()`. **Required** with `expand = true` or `persist` | first call |
+| opts.persist | string\|boolean\|nil | nil | Explicit saving: `"auto"` (save and restore), `"manual"` (save, don't restore), `true` (same as `"auto"`), or nil/false for the automatic layout cache. Needs `windowName` | first call |
+
+**Returns:** `boolean`, whether the panel is open
+
+**Alias:** `split.t(...)`
 
 ### Option Lifetime
 
-The `Read` column above is not cosmetic. Fields marked "first call" are copied into the toggle's state the first time that `id` is seen and are silently ignored on every later frame, even though you keep passing them. That covers `defaultOpen`, `speed`, `animate`, `barWidth`, `barBg`, `windowName`, `persist`, and `normalConstraintPct`.
+The `Read` column matters. "First call" fields are copied into the toggle's state the first time that `id` shows up, and ignored on every later frame even though you keep passing them. The "every frame" ones can change at runtime.
 
-Fields marked "every frame" are re-read on each call, so `side`, `size`, `sizeMode`, `expand`, `edgeFlush`, `toggleOnClick`, and `elementId` can all change at runtime.
+`windowName` is a half case: saving keeps the first one, expand mode reads it every frame. `side` also has a catch in expand mode, see [expand](expand#toggle-options-expand-mode).
 
-Use `setToggleAnimate(id, enabled)` to change animation after creation, and `splitter.destroy(id)` if you need the first-call fields to be picked up again.
+To change the animation later, use `setToggleAnimate(id, enabled)`. For the other first-call fields, `splitter.destroy(id)` and the next frame builds the state again.
 
-> **`windowName` is required with `expand = true`.** Expand mode indexes its panels by window name; passing `expand = true` without `windowName` logs `expand.init: '<id>' requires opts.windowName` and returns early, so the panel is never registered and expand mode silently does nothing. There is no fallback.
+> **`windowName` is required with `expand = true`.** Expand files its panels by window. Without `windowName` you get `expand.init: '<id>' requires opts.windowName` in the log and expand mode does nothing.
 
-`opts.expandDuration` and `opts.expandEasing` used to configure a separate constraint animation. They are still forwarded internally but nothing reads them, so setting them does nothing. The smooth transition comes from `getExpandSizePx` following the toggle's own animation instead.
+`expandDuration` and `expandEasing` are ignored. The constraints follow the toggle's own animation through `getExpandSizePx`.
 
-> **Automatic persistence:** When no `persist` option is set, toggle state automatically persists across sessions via the layout cache, saved under the window it's drawn in (`WindowUtils.Begin` sets it; with a plain `ImGui.Begin`, call `Update(windowName)` before the content). No extra code needed. The explicit `persist`/`windowName` system takes priority when present. Setting `persist` without `windowName` disables both paths, so nothing is stored or restored.
-
-**Returns:** `boolean` - current open state
-
-**Alias:** `split.t(...)`
+> **Saving without extra code:** with no `persist` set, the open state goes into the layout cache, under the window the toggle is drawn in. `wu.Begin` sets that window. With a plain `ImGui.Begin`, call `wu.Update(windowName)` before the content. With `persist` and `windowName` set, that explicit saving is used instead. `persist` without `windowName` turns both off, so nothing is saved or restored.
 
 ### Panel Fields
 
 | Field | Type | Description |
 |-------|------|-------------|
-| content | function | Renders the panel. `panels[1].content` is skipped while the panel is narrower than the bar |
-| minWidth | number\|string\|function\|nil | On `panels[2]` only: minimum flex size used by `getMinSize`. Defaults to one icon button plus padding |
-| minHeight | number\|string\|function\|nil | Same, for `"top"`/`"bottom"` sides |
+| content | function | Draws the panel. `panels[1].content` is skipped while the panel is thinner than the bar |
+| minWidth | number\|string\|function\|nil | On `panels[2]` only: the main panel's minimum, used by `getMinSize`. Defaults to one icon button plus padding |
+| minHeight | number\|string\|function\|nil | Same, for `"top"`/`"bottom"` |
 
 ### Interaction
 
-- Normal mode (no `expand`): single click on the bar toggles.
-- Expand mode: double click toggles, drag resizes. Set `toggleOnClick = true` for single-click toggling with drag still available.
+- Normal mode: a single click on the bar opens or closes it.
+- Expand mode: double-click toggles and dragging resizes. `toggleOnClick = true` makes it a single click, with dragging still there.
 
 ```lua
--- Left toolbar that collapses
+-- Toolbar on the left that collapses
 local isOpen = split.toggle("tools", {
     { content = drawToolbar },
     { content = drawCanvas },
 }, { side = "left", size = 180 })
 
--- Bottom status bar
+-- Status bar along the bottom
 split.toggle("status", {
     { content = drawStatusBar },
     { content = drawMainArea },
 }, { side = "bottom", size = 30, defaultOpen = true })
 
--- Expand mode: window resizes when panel opens/closes
+-- Expand mode: the window grows when the panel opens
 split.toggle("sidebar", {
     { content = drawSidebar },
     { content = drawMain },
@@ -105,88 +105,88 @@ split.toggle("sidebar", {
 })
 ```
 
-> **Expand mode** enables automatic window resizing. See [expand](expand) for full documentation of the three size modes, constraint sizing, and position anchoring.
+> **Expand mode** needs one more call, `wu.Expand.applyWindowSize(windowName)`, at window scope. See [expand](expand) for the size modes, constraints and anchoring.
 
 ## State Functions
 
 ### `setToggle(id, open)`
 
-Programmatically set toggle open/closed state. Silently does nothing if the toggle has not rendered at least once, since there is no state to write to yet.
+Opens or closes the panel from code. In expand mode the window resizes with it. Does nothing if the toggle hasn't drawn yet, because there's no state to change.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| id | string | Toggle identifier |
-| open | boolean | Desired open state |
+| id | string | Toggle id |
+| open | boolean | Open or closed |
 
-> **Persistence differs from a user click.** A click on the bar writes to both the explicit window cache (when `persist` + `windowName` are set) and the automatic layout cache. `setToggle` only writes to the explicit window cache. If you rely on automatic persistence, a state set programmatically is not saved and the previous cached value is restored next session.
+> **It doesn't save like a click does.** A click saves to the explicit window cache (with `persist` and `windowName`) and to the automatic layout cache. `setToggle` only saves to the explicit one. If you rely on automatic saving, a state you set from code is lost. Next session starts from the last state the user clicked, or the default.
 
 ### `getToggle(id)`
 
-Query current toggle state. If the toggle has not rendered yet, falls back to the value stored in the automatic layout cache for that id, so it is safe to call before the first frame.
+Whether the panel is open. Before the toggle has drawn, it reads the automatic layout cache instead, so it's safe to call early.
 
-**Returns:** `boolean|nil` - open state, or nil if the id is unknown to both the live state and the cache
+**Returns:** `boolean|nil`, nil if neither the live state nor the cache knows the id
 
 ### `setToggleAnimate(id, enabled)`
 
-Enable or disable toggle animation at runtime. No-op if the toggle has not rendered yet.
+Turns the slide animation on or off. Does nothing if the toggle hasn't drawn yet.
 
 ### `getToggleAnimate(id)`
 
-Query whether animation is enabled.
+Whether the slide animation is on.
 
-**Returns:** `boolean|nil` - `true` or `false` for a known id, `nil` only when the toggle has not rendered yet.
+**Returns:** `boolean|nil`, nil only before the toggle has drawn
 
 ### `getMinSize(id)`
 
-Get the cached minimum size (in pixels) for a splitter's primary direction. Returns the minimum content-region size needed so all panels fit at their minimums. Use this value (plus window padding) for `SetConstraints`.
+The smallest the content region can get, in pixels along the splitter's direction, with every panel at its minimum. Add window padding and use it with `SetConstraints`.
 
-Works with both `multi()` and `toggle()` splitters.
+For a toggle that's the panel's current size, the bar, and the main panel's minimum. For `multi()` it's every core panel's minimum plus the dividers and edge toggles. Two-panel splits don't report one.
 
-**Returns:** `number|nil` - minimum pixels, or nil if splitter hasn't rendered yet
+**Returns:** `number|nil`, nil if the splitter hasn't drawn yet
 
 ### `getSavedToggle(windowName, panelId)`
 
-Query a panel's last saved open state from the window cache. Works with any persist mode ("auto" or "manual"). Returns the state that was saved when the game last closed, regardless of current state.
+The open state saved by the explicit `persist` system, whichever mode. It's updated every time the state is saved, so after the user clicks it gives the new value, not the one from startup. Handy with `"manual"`, where nothing is restored for you.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | windowName | string | The window name |
-| panelId | string | The panel/toggle identifier |
+| panelId | string | The toggle id |
 
-**Returns:** two values, `boolean|nil` saved open state and `number|nil` saved flex drag size. Both are nil when nothing is cached for that window and panel.
+**Returns:** two values, the saved open state (`boolean|nil`) and the saved panel size (`number|nil`). Both nil when nothing's saved for that window and panel.
 
 ```lua
 local wasOpen, dragSize = split.getSavedToggle("MyMod", "sidebar")
 ```
 
-Careful when passing this straight into another call: the second return value comes along for the ride, so wrap it in parentheses (`(split.getSavedToggle(...))`) if the callee takes more arguments.
+Careful passing it straight into another call: the second value comes along too. Wrap it in parentheses (`(split.getSavedToggle(...))`) if the other function takes more arguments.
 
 ### `getExpandConstraint(id)`
 
-Get the base max constraint percentage for an expand-mode toggle. Returns `normalConstraintPct` as configured. Use with `getExpandSizePx` to compute pixel constraints. Returns nil if the toggle hasn't rendered yet, isn't in expand mode, or was created without `normalConstraintPct`. Dragging does not affect it.
+The `normalConstraintPct` of an expand-mode toggle. Use it with `getExpandSizePx` to build constraints. Nil if the toggle hasn't drawn yet, isn't in expand mode, or has no `normalConstraintPct`. Dragging doesn't change it.
 
-**Returns:** `number|nil` - base constraint percentage
+**Returns:** `number|nil`
 
 ### `getExpandSizePx(id)`
 
-Get the current panel size contribution in pixels for constraint adjustment. Returns the grid-aligned panel size when open and settled, the live panel size while animating or dragging, or 0 when closed. Use this to adjust both min and max constraints when an expand panel is present.
+The pixels the panel adds to the window right now: the full (grid-aligned) size when open, the live size while it animates or is dragged, 0 when closed. Add it to both the min and max constraints.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| id | string | Toggle identifier (same id passed to `splitter.toggle` with `expand = true`) |
+| id | string | Toggle id, the same one passed to `splitter.toggle` with `expand = true` |
 
-**Returns:** `number` - pixels to add to min/max constraints. Always a number, never nil.
+**Returns:** `number`, never nil. 0 for a toggle that isn't in expand mode.
 
-Returns 0 when the toggle exists but is not in expand mode. Before the toggle has rendered even once there is no state to read, so the value comes from the window cache instead, and only if you called `registerToggle(id, windowName)` first. Without that registration it returns 0 on frame 1, which shows up as a one-frame constraint pop.
+Before the toggle has drawn there's no state to read. If you called `registerToggle(id, windowName)`, it works the size out from the window cache. If you didn't, it returns 0 on the first frame and the constraints pop for a frame. That fallback only reads the cached height right now, so it only helps top and bottom panels.
 
 ### `registerToggle(id, windowName)`
 
-Map a toggle id to its window so `getExpandSizePx` can fall back to the cached window size on the first frame, before the toggle has rendered. Call it once during init or before `Begin()`. Idempotent, and it stores nothing else: it does not create toggle state or configure expand mode.
+Tells `getExpandSizePx` which window a toggle lives on, so it can use the cached window size on the first frame. Call it once during init or before `Begin()`. Calling it again is harmless. It doesn't create the toggle or set up expand mode.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| id | string | Toggle identifier |
-| windowName | string | Window name the toggle lives on |
+| id | string | Toggle id |
+| windowName | string | Window the toggle is in |
 
 ```lua
 split.registerToggle("sidebar", "MyMod")
@@ -194,21 +194,21 @@ split.registerToggle("sidebar", "MyMod")
 
 ### `destroy(id)`
 
-Remove all internal state for a splitter ID. Call when dynamically created splitters are no longer needed to prevent unbounded state growth. Cleans up two-panel, multi-panel, and toggle state (including derived edge-toggle keys).
+Clears everything stored for a splitter id: two-panel, multi-panel and toggle state, edge toggles and both `perDirection` halves included. Call it when you're done with splitters you create on the fly, or the state builds up. It doesn't clear expand state, so for an expand toggle call `wu.Expand.destroy(id)` too.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| id | string | Splitter identifier to clean up |
+| id | string | Splitter id |
 
 ## Examples
 
-### Toggle Toolbar + Status Bar
+### Toolbar + Status Bar
 
 ```lua
 split.toggle("toolbar", {
     { content = drawToolbar },
     { content = function()
-        -- Main content with bottom status bar
+        -- Main content with a status bar along the bottom
         split.toggle("status", {
             { content = drawStatusBar },
             { content = drawMainContent },
@@ -217,7 +217,7 @@ split.toggle("toolbar", {
 }, { side = "left", size = 200 })
 ```
 
-### Expand Mode - Auto-Resizing Window
+### Expand Mode, Window That Grows
 
 ```lua
 local wu = GetMod("WindowUtils")

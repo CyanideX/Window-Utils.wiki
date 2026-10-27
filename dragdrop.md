@@ -1,6 +1,6 @@
 # DragDrop
 
-Drag-and-drop reordering for ImGui lists. Items stay in place during drag; a line indicator shows where the drop will land.
+Drag-to-reorder for ImGui lists. Items stay where they are while you drag, and a line shows where the item will land.
 
 ## Minimal Implementation
 
@@ -19,40 +19,42 @@ end)
 
 ### `list(id, items, renderFn, onReorder?, opts?)`
 
-Render a reorderable list with all state and mutation handled internally.
+Draws a reorderable list. It keeps the drag state and reorders `items` for you.
 
 ```lua
 dd.list("myList", items, function(item, index)
     ImGui.Button(item.name, ImGui.GetContentRegionAvail(), 0)
 end, function(from, to)
-    print("Moved " .. from .. " -> " .. to)
+    print("Moved " .. from .. " to " .. to)
 end)
 ```
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| id | string | Unique list ID |
-| items | table | Array to reorder in-place on drop |
-| renderFn | function | `function(item, index)` - render each item |
-| onReorder | function\|nil | `function(fromIndex, toIndex)` - called after reorder |
-| opts | table\|nil | Configuration (see below) |
+| id | string | Unique list id |
+| items | table | Array that gets reordered in place on drop |
+| renderFn | function | `function(item, index)`, draws one item |
+| onReorder | function\|nil | `function(fromIndex, toIndex)`, called after a reorder |
+| opts | table\|nil | Options (see below) |
 
-Returns nothing. Renders nothing when `items` is nil or empty. All opts are re-read every frame.
+Returns nothing. Draws nothing when `items` is nil or empty. All opts are read every frame.
+
+The item being dragged is drawn faded (see `dragAlpha`).
 
 ### Options
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | direction | string | "vertical" | `"horizontal"` or `"vertical"` |
-| color | table | {0.0, 1.0, 0.7, 1.0} | Indicator line color `{r,g,b,a}` |
-| thickness | number | 8 | Line thickness in pixels |
-| rounding | number | 16 | Corner rounding in pixels (uses rounded rect when > 0) |
-| spacing | number | ItemSpacing.y (horiz) / 4 (vert) | Gap between items in pixels. Horizontal mode defaults to ImGui's ItemSpacing.y for tight layout. |
-| padding | number | 0 | Extends indicator line beyond item bounds in pixels |
-| dragAlpha | number | 0.4 | Opacity of the item being dragged (0=invisible, 1=no dim) |
-| showHandle | boolean | false | Show a drag handle icon before each item |
-| handleIcon | string | "DragVertical" | IconGlyphs key for the drag handle, or a literal glyph string if the key is not found |
-| handleColor | table | {0.5, 0.5, 0.5, 1.0} | Handle icon color `{r,g,b,a}` |
+| color | table | {0.0, 1.0, 0.7, 1.0} | Indicator colour `{r,g,b,a}` |
+| thickness | number | 8 | Indicator thickness in pixels |
+| rounding | number | 16 | Corner rounding in pixels. Above 0 the indicator is a rounded bar |
+| spacing | number | ItemSpacing.y (horizontal) / 4 (vertical) | Horizontal: the gap between items. Both: how far past the first or last item the indicator sits |
+| padding | number | 0 | How far the indicator sticks out past the items, in pixels |
+| dragAlpha | number | 0.4 | Opacity of the item being dragged (0 hides it, 1 doesn't fade it) |
+| showHandle | boolean | false | Draw a drag handle before each item |
+| handleIcon | string | "DragVertical" | IconGlyphs name for the handle. Anything that isn't one is used as the glyph itself |
+| handleColor | table | {0.5, 0.5, 0.5, 1.0} | Handle colour `{r,g,b,a}` |
 
 ### With Drag Handle
 
@@ -68,9 +70,13 @@ end, onReorder, {
 })
 ```
 
+With a handle, the drag starts from the handle, so `renderFn` can draw anything.
+
 ### Horizontal Layout
 
 ```lua
+local controls = wu.Controls
+
 dd.list("buttons", items, function(item, index)
     controls.Button("  " .. item .. "  ", "inactive")
 end, onReorder, {
@@ -78,11 +84,11 @@ end, onReorder, {
 })
 ```
 
-The module handles `SameLine()` between items in horizontal mode. Do not add `SameLine()` inside `renderFn`.
+The list puts `SameLine()` between items itself. Don't add one in `renderFn`.
 
 ## Advanced Usage
 
-For full manual control over the drag-drop lifecycle.
+For when you want to run the drag yourself.
 
 ### Manual Control Flow
 
@@ -114,52 +120,56 @@ dd.update(state, items, {
 
 ### `createState()`
 
-Create a new drag-drop state object.
+A new drag state.
 
 ### `beginFrame(state)`
 
-Reset rect collection for a new frame. Call before rendering items.
+Clears last frame's item positions. Call it before drawing the items.
 
 ### `collectRect(state, index)`
 
-Record the last ImGui item's screen rect. Call after each item (or group) is rendered. Does not initiate drags - use `checkDragSource` for that.
+Records where the last ImGui item (or group) is on screen. Call it after each item. It doesn't start drags, `checkDragSource` does that.
 
-Call it for every index from 1 to your item count, every frame, with no gaps. `update` walks the whole range up to the highest index it has seen and reads a rect for each one, so a skipped index means either a stale position or an error on a rect that was never collected. That rules out clipping and conditional rendering in a reorderable list.
+Call it for every index from 1 to your item count, every frame, without gaps. `update` goes through every index up to the highest one it's seen, so a skipped index means a stale position, or an error if that index was never recorded. That rules out clipping or skipping items in a reorderable list.
+
+### `collectRectFrom(state, index, minX, minY, sizeX, sizeY)`
+
+Same as `collectRect`, for when you already have the item's screen position and size.
 
 ### `checkDragSource(state, index)`
 
-Check if the last ImGui item initiates a drag. Call on the interactive element that should be the drag handle (a Button, Selectable, etc.). Must be called before `collectRect` for the same index.
+Starts a drag if the last ImGui item is held and being dragged. Call it right after the item that should start the drag (a Button, InvisibleButton and so on), before anything else is drawn. In the example that's inside the group, since after `EndGroup` the last item is the group.
 
 ### `update(state, items, opts?)`
 
-Compute drop position, draw the indicator, and apply reorder on mouse release. Mutates `items` in place. Cheap to call every frame: it returns immediately when no drag is active.
+Works out where the item would land, draws the indicator, and reorders `items` in place when the mouse is released. It returns straight away when nothing is being dragged, so calling it every frame is fine.
 
-No indicator is drawn when the drop would land the item back where it started (either side of the source), and in that case the release is swallowed without calling `onReorder`.
+If the drop would leave the item where it started (just above or just below itself), no indicator is drawn and releasing there does nothing, `onReorder` included.
 
-**Returns:** `boolean` - true if a reorder was applied this frame.
+**Returns:** `boolean`, true on the frame a reorder happened.
 
-Options are the same as `list()` plus:
+Takes the same options as `list()`, plus:
 
 | Option | Type | Description |
 |--------|------|-------------|
-| onReorder | function\|nil | Callback after reorder (replaces the separate parameter in `list()`) |
+| onReorder | function\|nil | Called after a reorder, in place of `list()`'s separate argument |
 
 ### `isDragging(state)`
 
-Whether a drag is active or just completed (suppresses click-through for one frame after release).
+True while a drag is on, and for a frame after it ends. Use it to ignore the click that ends a drag.
 
 **Returns:** `boolean`
 
 ### `reorderArray(array, fromIndex, toIndex)`
 
-Move an element in an array from one index to another (mutates in-place). Returns nothing, and silently does nothing when either index is out of range or the two are equal.
+Moves one element of an array to another index, in place. Returns nothing. Does nothing when either index is out of range or they're the same.
 
 ### `destroy(id)`
 
-Remove internal state for a list ID. Call when dynamically created lists are removed.
+Drops the stored state for a `list()` id. Call it when you remove lists you create on the fly.
 
 ## Other Information
 
-The indicator is drawn on the foreground draw list, so it renders above all content. When `rounding > 0`, the indicator is drawn as a rounded rectangle instead of a line, giving it capsule-shaped ends.
+The indicator is drawn on the foreground draw list, so it shows on top of everything. With `rounding` above 0 it's a rounded bar instead of a plain line.
 
-The `renderFn` must include at least one interactive ImGui element (Button, InvisibleButton) as the last item for drag detection. `Selectable` does not hold active state during drag in CET's ImGui and will not work as a drag source. Use `showHandle = true` if your content uses non-button widgets.
+Without a handle, the drag is picked up from the last item `renderFn` draws, so make that something that stays active while held, like a Button or InvisibleButton. If your item is made of other widgets, use `showHandle = true`.

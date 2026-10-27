@@ -1,6 +1,6 @@
 # Display Controls
 
-Progress bars, color pickers, swatch grids, colored text, separators, and section headers.
+Progress bars, colour pickers, swatch grids, coloured text, separators and section headers.
 
 ## Quick Start
 
@@ -11,14 +11,14 @@ local c = wu.Controls
 -- Progress bar
 c.ProgressBar(0.75, nil, 0, "75%", "success")
 
--- Color picker with icon and reset
+-- Colour picker with icon and reset
 local color, changed = c.ColorEdit4(IconGlyphs.Palette, "accent", settings.accentColor, {
     default = { 0.2, 0.6, 1.0, 1.0 }
 })
 
--- Section header with icon
+-- Section header with an icon on the right
 c.SectionHeader("Settings", 10, 0, {
-    icon = "InformationBox",
+    icon = "InformationOutline",
     tooltip = "Hover for details",
 })
 ```
@@ -31,70 +31,74 @@ Styled progress bar.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| fraction | number | - | Progress 0-1 |
+| fraction | number | - | Progress, 0-1 |
 | width | number\|nil | full width | Bar width |
-| height | number | 0 | Bar height |
-| overlay | string | "" | Overlay text |
-| styleName | string\|table | "default" | "default", "danger", "success", or custom color table |
+| height | number | 0 | Bar height (0 is ImGui's default) |
+| overlay | string | "" | Text on the bar |
+| styleName | string\|table | "default" | "default", "danger", "success", or a colour table |
 
-Custom color table: `{ fill = {r,g,b,a}, frameBg = {r,g,b,a}, border = {r,g,b,a}, borderSize = 2.0 }`
+Colour table: `{ fill = {r,g,b,a}, frameBg = {r,g,b,a}, border = {r,g,b,a}, borderSize = 2.0 }`
 
-`frameBg` and `border` are required when passing a table; they are read without a nil check and a missing one will error. `fill` and `borderSize` are optional (`borderSize` defaults to 2.0, and omitting `fill` leaves the current PlotHistogram color alone).
+`frameBg` and `border` are required. They're read without a nil check, so leaving one out errors. `fill` and `borderSize` are optional: `borderSize` defaults to 2.0, and no `fill` keeps the current PlotHistogram colour.
 
 ## `ColorEdit4(icon, id, color, opts?)`
 
-Color picker with icon prefix and right-click reset.
+Colour picker with an icon in front and right-click reset.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| icon | string\|nil | - | IconGlyph |
+| icon | string\|nil | - | Icon glyph or IconGlyphs key. Nil for none |
 | id | string | - | Unique picker ID |
-| color | table | - | RGBA color `{r,g,b,a}` |
-| opts.label | string\|nil | nil | Text label before the picker |
-| opts.default | table\|nil | nil | Right-click reset color |
-| opts.tooltip | string\|nil | nil | Icon tooltip. Always shown regardless of the global tooltip setting |
-| opts.elementId | string\|nil | nil | Tutorial/bounds target ID. Only reported while bounds reporting is active |
+| color | table | - | `{r,g,b,a}`, 0-1 |
+| opts.label | string\|nil | nil | Text between the icon and the picker |
+| opts.default | table\|nil | nil | Colour for right-click reset |
+| opts.tooltip | string\|nil | nil | Tooltip on the icon. Needs an icon |
+| opts.elementId | string\|nil | nil | Tutorial/bounds target ID |
 
-**Returns:** `table, boolean` - new `{r,g,b,a}` color, whether changed
+**Returns:** `table, boolean`, the new `{r,g,b,a}` and whether it changed
 
-Rendered with `NoOptions`, so the right-click context menu ImGui normally offers is unavailable; right-click is used for the reset instead. The picker always fills the width remaining after the icon and label.
+It's drawn with `NoOptions`, so ImGui's right-click menu is gone and right-click resets instead. A reset returns a new table and counts as a change even if the colour already matched. The picker fills whatever width is left after the icon and label.
 
 ## `SwatchGrid(id, colors, selectedHex, onSelect, config?)`
 
-Grid of colored swatch buttons with dynamic column layout, optional hue sorting, and category grouping. All pixel values are specified at 1080p baseline and scaled internally to the current display resolution.
+A grid of colour swatches with optional hue sorting and category groups. Sizes are in 1080p pixels and scale with the screen height.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| id | string | - | Unique ImGui ID for this grid instance |
+| id | string | - | Unique ID for this grid |
 | colors | table | - | Array of Color_Entry tables |
-| selectedHex | string\|nil | nil | Hex of the currently selected color (for highlight) |
-| onSelect | function | - | Callback: `onSelect(entry)` called when a swatch is clicked |
-| config | table\|nil | nil | Swatch_Config overrides (merged with defaults) |
+| selectedHex | string\|nil | nil | Hex of the selected colour, gets the highlight ring |
+| onSelect | function | - | `onSelect(entry)` when a swatch is clicked |
+| config | table\|nil | nil | Swatch_Config, anything left out uses the defaults |
 
-Returns immediately without rendering if `colors` is nil or empty.
+Draws nothing if `colors` is nil or empty.
 
 **Color_Entry format:**
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| name | string | Yes | Identifier for this color, also the tooltip label when `displayName` is unset |
-| hex | string | Yes | 6-character hex code (`#` prefix tolerated). Invalid values fall back to mid-grey |
-| displayName | string | No | Tooltip label (defaults to `name`) |
-| category | string | No | Grouping key; entries with the same category are grouped with a labeled separator |
+| name | string | Yes | Tooltip label when there's no `displayName` |
+| hex | string | Yes | 6-digit hex, `#` optional. Anything invalid shows as mid-grey |
+| displayName | string | No | Tooltip label, wins over `name` |
+| category | string | No | Groups entries under a label and separator |
 
-Entries without a `category` are collected into their own unlabeled group, positioned in the order that group was first encountered. Sorting happens within each group, never across groups. `hex` doubles as the cache fingerprint, so two entries sharing a hex are still rendered separately but the sort result is cached per hex sequence.
+The highlight is a plain string compare between `entry.hex` and `selectedHex`, so `"ff0000"`, `"FF0000"` and `"#FF0000"` are three different colours to it. Leave the `#` off: the tooltip adds its own, and a `#` in the hex shows up doubled.
+
+Entries without a `category` go in one unlabeled group, placed where the first of them appears. Sorting happens inside each group, never across groups. The sorted layout is cached per grid `id` and rebuilt when the count, the sort mode, or any entry (or its `hex` or `category`) changes.
+
+Each row fits as many minimum-size swatches as it can, then grows them, up to 2x, to fill the width.
 
 **Swatch_Config options:**
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| swatchSize | number | 24 | Base swatch size (1080p px, scaled internally). Max is always 2x this value. |
-| swatchSpacing | number | 4 | Gap between swatches (1080p px) |
-| borderSize | number | 2 | Selection highlight border thickness (supports floats) |
-| scaleBorder | boolean | false | Scale border proportionally with swatch size (baseline: borderSize at size 24) |
-| sortMode | string\|boolean | false | Sort mode: `false`/`nil`/`"none"`, `true`/`"hue"`, or `"lightness"` |
+| swatchSize | number | 24 | Minimum swatch size. They grow up to 2x this to fill the row |
+| swatchSpacing | number | 4 | Gap between swatches |
+| borderSize | number | 2 | Selection ring thickness. Can be fractional |
+| scaleBorder | boolean | false | Grow the ring with `swatchSize` (2 at size 24), never under 0.5 |
+| sortMode | string\|boolean | false | `false`/`nil`/`"none"`, `true`/`"hue"`, or `"lightness"` |
 
-Caller-provided config fields override defaults; missing fields use defaults.
+`"hue"` puts greys first, darkest to lightest, then colours by hue. `"lightness"` goes dark to light in 8 steps, by hue inside each step.
 
 ```lua
 local myColors = {
@@ -121,70 +125,67 @@ end, { sortMode = "hue" })
 
 ## `Separator(spacingBefore?, spacingAfter?)`
 
-Horizontal separator with optional spacing.
+Horizontal separator with optional space above and below, in pixels.
 
 ## `SectionHeader(label, spacingBefore?, spacingAfter?, iconGlyph?, tooltip?, opts?)`
 
-Separator + label text with optional spacing, right-justified icon glyph, hover tooltip, and separator positioning.
+Separator and label, with optional spacing, an icon on the right and a hover tooltip.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| label | string | - | Section title text |
-| spacingBefore | number\|nil | nil | Vertical spacing before separator |
-| spacingAfter | number\|nil | nil | Vertical spacing after label |
-| iconGlyph | table\|nil | nil | HeaderIconGlyph opts table (see below) |
-| tooltip | string\|nil | nil | Tooltip text shown when hovering the header label |
-| opts | table\|nil | nil | Additional options |
-| opts.separatorAfter | boolean | false | Put separator below text instead of above |
+| label | string | - | Header text |
+| spacingBefore | number\|nil | nil | Pixels of space above |
+| spacingAfter | number\|nil | nil | Pixels of space below |
+| iconGlyph | table\|nil | nil | HeaderIconGlyph opts (see below) |
+| tooltip | string\|table\|nil | nil | Tooltip on the label. A string, or `{title, bullets}` |
+| opts.separatorAfter | boolean | false | Separator under the text instead of above |
 
-The tooltip attaches to the label text itself (not the icon or spacer), so users can hover the header to see usage information.
+The tooltip sits on the label text, not the icon, and always shows.
+
+For a header that dims with search, see [`c:SectionHeader`](bind-system#csectionheadertext-category-spacingbefore-spacingafter-iconglyph).
 
 ```lua
--- Default: separator above text
+-- Separator above the text
 c.SectionHeader("Settings", 8, 4)
 
--- With tooltip on hover
+-- With a tooltip
 c.SectionHeader("Settings", 8, 4, nil, "Hover tooltip text")
 
--- Separator below text
+-- Separator below the text
 c.SectionHeader("Settings", 8, 4, nil, nil, { separatorAfter = true })
 ```
 
 ## `HeaderIconGlyph(opts)`
 
-Renders a right-justified icon glyph on the current ImGui line. Intended for use after header or section header text to show contextual icons, warnings, or info indicators.
+An icon pushed to the right edge of the current line. Call it right after the header text it belongs to.
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| icon | string | - | IconGlyphs key name (e.g. `"AlertBox"`) or raw glyph string |
-| tooltip | string\|nil | nil | Tooltip text shown on hover |
-| color | table\|nil | nil | RGBA color `{r, g, b, a}` applied to the icon text |
-| visible | boolean\|nil | true | If `false`, skips rendering entirely |
-| onClick | function\|nil | nil | Click callback |
-| alwaysShowTooltip | boolean\|nil | false | Show tooltip even when `tooltipsEnabled` is off |
+| icon | string | - | IconGlyphs key (e.g. `"AlertBox"`) or a raw glyph |
+| tooltip | string\|nil | nil | Hover tooltip. Always shows |
+| color | table\|nil | nil | Icon colour, `{r, g, b, a}` |
+| visible | boolean\|nil | true | `false` draws nothing |
+| onClick | function\|nil | nil | Called on click |
 
-The icon always renders as a frameless button (via `styles.PushButtonFrameless`), whether or not `onClick` is set, because hover detection on plain text is unreliable in CET. `onClick` only decides whether the click does anything.
+The icon is always a frameless button, even without `onClick`, because hovering plain text isn't reliable in CET. `onClick` only decides whether a click does anything.
 
-The icon is placed with `SameLine(contentMax - iconWidth)`, so it lands on the current line. Call it right after the text it belongs to.
-
-Returns nothing. If `IconGlyphs` is nil (CET not fully loaded), or `visible` is `false`, or `icon` resolves to nil, the function returns immediately without rendering.
+Draws nothing if `IconGlyphs` isn't loaded yet, `visible` is `false`, or `icon` is empty. Returns nothing.
 
 ```lua
 -- Info icon with tooltip
 controls.SectionHeader("Settings", 10, 0, {
-    icon = "InformationBox",
+    icon = "InformationOutline",
     tooltip = "Hover for details about this section",
-    alwaysShowTooltip = true,
 })
 
--- Warning icon with click handler
+-- Warning icon you can click
 controls.SectionHeader("Experimental", 10, 0, {
     icon = "AlertBox",
     tooltip = "Click to review disclaimer",
     onClick = function() openDisclaimer() end,
 })
 
--- Conditional visibility
+-- Only when needed
 controls.SectionHeader("Constraints", 10, 0, {
     icon = "AlertCircleOutline",
     tooltip = "Active constraints detected",

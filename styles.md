@@ -1,6 +1,6 @@
 # Styles
 
-Push/pop style helpers for consistent ImGui theming across CET mods.
+Push/pop pairs for WindowUtils' look: buttons, outlined frames, coloured drags, text colours and scrollbars. Every Push has a matching Pop, and they have to stay balanced like any ImGui push.
 
 The module is exposed as `wu.Styles`.
 
@@ -15,7 +15,7 @@ styles.PushButtonActive()
 if ImGui.Button("Save", 120, 0) then save() end
 styles.PopButtonActive()
 
--- By name or custom table
+-- By name
 styles.PushButton("danger")
 ImGui.Button("Delete", 120, 0)
 styles.PopButton("danger")
@@ -23,28 +23,28 @@ styles.PopButton("danger")
 
 ## Color Palette
 
-All colors are `{r, g, b, a}` tables with values 0-1, accessible via `styles.colors.<key>`.
+All colours are `{r, g, b, a}` tables with 0-1 values, in `styles.colors.<key>`.
 
 | Key | RGBA | Usage |
 |-----|------|-------|
-| `green` | 0, 1, 0.7, 1 | Active / success |
-| `greenHover` | 0, 0.8, 0.56, 1 | Green hover state |
-| `greenActive` | 0.1, 0.8, 0.6, 1 | Green active (pressed) state |
-| `blue` | 0.14, 0.27, 0.43, 1 | Default / inactive |
-| `blueHover` | 0.26, 0.59, 0.98, 1 | Blue hover state |
-| `blueActive` | 0.3, 0.3, 0.3, 1 | Blue active (pressed) state |
-| `red` | 1, 0.3, 0.3, 1 | Danger / delete |
-| `redHover` | 1, 0.45, 0.45, 1 | Red hover state |
-| `redActive` | 1, 0.45, 0.45, 1 | Red active (pressed) state |
+| `green` | 0, 1, 0.7, 1 | Active, success |
+| `greenHover` | 0, 0.8, 0.56, 1 | Green hovered |
+| `greenActive` | 0.1, 0.8, 0.6, 1 | Green pressed |
+| `blue` | 0.14, 0.27, 0.43, 1 | Default, inactive |
+| `blueHover` | 0.26, 0.59, 0.98, 1 | Blue hovered |
+| `blueActive` | 0.3, 0.3, 0.3, 1 | Blue pressed |
+| `red` | 1, 0.3, 0.3, 1 | Danger, delete |
+| `redHover` | 1, 0.45, 0.45, 1 | Red hovered |
+| `redActive` | 1, 0.45, 0.45, 1 | Red pressed |
 | `yellow` | 1, 0.8, 0, 0.8 | Warning |
-| `yellowHover` | 1, 0.9, 0.2, 1 | Yellow hover state |
-| `yellowActive` | 1, 0.9, 0.2, 1 | Yellow active (pressed) state |
-| `orange` | 1, 0.6, 0, 1 | Accent / highlight |
-| `orangeHover` | 1, 0.7, 0.1, 1 | Orange hover state |
-| `orangeActive` | 0.9, 0.5, 0, 1 | Orange active (pressed) state |
+| `yellowHover` | 1, 0.9, 0.2, 1 | Yellow hovered |
+| `yellowActive` | 1, 0.9, 0.2, 1 | Yellow pressed |
+| `orange` | 1, 0.6, 0, 1 | Accent |
+| `orangeHover` | 1, 0.7, 0.1, 1 | Orange hovered |
+| `orangeActive` | 0.9, 0.5, 0, 1 | Orange pressed |
 | `grey` | 0.3, 0.3, 0.3, 1 | Disabled |
-| `greyHover` | 0.35, 0.35, 0.35, 1 | Grey hover state |
-| `greyActive` | 0.35, 0.35, 0.35, 1 | Grey active (pressed) state |
+| `greyHover` | 0.35, 0.35, 0.35, 1 | Grey hovered |
+| `greyActive` | 0.35, 0.35, 0.35, 1 | Grey pressed |
 | `greyText` | 0.5, 0.5, 0.5, 1 | Subdued text |
 | `greyLight` | 0.6, 0.6, 0.6, 1 | Muted text |
 | `greyDim` | 0.7, 0.7, 0.7, 1 | Dimmed text |
@@ -57,60 +57,65 @@ All colors are `{r, g, b, a}` tables with values 0-1, accessible via `styles.col
 | `outlinedDangerBorder` | 0.78, 0.19, 0.19, 0.47 | Danger outlined border |
 | `outlinedSuccessBg` | 0.13, 0.79, 0.60, 0.10 | Success outlined background |
 | `outlinedSuccessBorder` | 0.13, 0.79, 0.59, 0.30 | Success outlined border |
+| `outlinedHoverBorder` | 0.26, 0.59, 0.98, 1 | Hovered outlined border (search bar) |
+| `outlinedActiveBorder` | 0, 1, 0.70, 1 | Focused outlined border (search bar) |
 | `sliderDisabledBg` | 0.65, 0.7, 1, 0.045 | Disabled slider background |
-| `splitterHover` | 0.3, 0.5, 0.7, 0.5 | Splitter bar hover background |
-| `splitterDrag` | 0, 1, 0.7, 0.6 | Splitter bar drag background |
-| `splitterIcon` | 0.6, 0.6, 0.7, 1 | Splitter bar icon (idle) |
-| `splitterIconHi` | 1, 1, 1, 1 | Splitter bar icon (active) |
-| `scrollbarBg` | 0, 0, 0, 0 | Scrollbar track background |
+| `splitterHover` | 0.3, 0.5, 0.7, 0.5 | Splitter bar hovered |
+| `splitterDrag` | 0, 1, 0.7, 0.6 | Splitter bar dragged |
+| `splitterIcon` | 0.6, 0.6, 0.7, 1 | Splitter icon, idle |
+| `splitterIconHi` | 1, 1, 1, 1 | Splitter icon, active |
+| `scrollbarBg` | 0, 0, 0, 0 | Scrollbar track |
 | `scrollbarGrab` | 0.8, 0.8, 1, 0.4 | Scrollbar thumb |
-| `scrollbarHover` | 0.8, 0.8, 1, 0.6 | Scrollbar thumb hover |
-| `scrollbarActive` | 0.8, 0.8, 1, 0.8 | Scrollbar thumb drag |
+| `scrollbarHover` | 0.8, 0.8, 1, 0.6 | Scrollbar thumb hovered |
+| `scrollbarActive` | 0.8, 0.8, 1, 0.8 | Scrollbar thumb dragged |
+
+These are the live tables WindowUtils draws with. Read them, don't write to them, or you'll recolour every mod using WU.
 
 ## API Reference
 
 ### Button Styles
 
-Each named style has a matched `Push`/`Pop` pair. Most push 4 colors (Button, ButtonHovered, ButtonActive, Text) plus centered text alignment, and Pop reverses them. Three differ:
+Each named style has its own Push/Pop pair. Most push 4 colours (Button, ButtonHovered, ButtonActive, Text) and centred text. Three are different:
 
-- `PushButtonLabelOutlined` pushes 5 colors (adds Border) and 2 vars (adds FrameBorderSize 2.0)
-- `PushButtonTransparent` pushes 3 colors (no Text override) and 2 vars (ItemInnerSpacing 0, ButtonTextAlign)
-- `PushButtonFrameless` pushes 3 colors (no Text override) and 1 var (FramePadding 0)
+- `PushButtonLabelOutlined` adds a 2 px border in `frameBorder` (5 colours, 2 vars).
+- `PushButtonTransparent` leaves Text alone and zeroes ItemInnerSpacing (3 colours, 2 vars).
+- `PushButtonFrameless` leaves Text alone and zeroes FramePadding (3 colours, 1 var).
 
-| Push | Pop | Colors |
-|------|-----|--------|
-| `PushButtonActive()` | `PopButtonActive()` | Green bg, black text |
-| `PushButtonInactive()` | `PopButtonInactive()` | Blue bg, white text |
-| `PushButtonDanger()` | `PopButtonDanger()` | Red bg, black text |
-| `PushButtonWarning()` | `PopButtonWarning()` | Yellow bg, black text |
-| `PushButtonUpdate()` | `PopButtonUpdate()` | Green bg, dark text |
-| `PushButtonDisabled()` | `PopButtonDisabled()` | Grey bg, grey text |
-| `PushButtonStatusbar()` | `PopButtonStatusbar()` | Subtle blue bg, yellow text |
-| `PushButtonLabel()` | `PopButtonLabel()` | Dark blue bg, white text |
-| `PushButtonLabelOutlined()` | `PopButtonLabelOutlined()` | Dark blue bg, white text, blue border |
-| `PushButtonTransparent()` | `PopButtonTransparent()` | Transparent bg, no inner spacing |
-| `PushButtonFrameless()` | `PopButtonFrameless()` | Transparent bg, zero frame padding |
+| Push | Pop | Look |
+|------|-----|------|
+| `PushButtonActive()` | `PopButtonActive()` | Green, dark text |
+| `PushButtonInactive()` | `PopButtonInactive()` | See-through blue, white text |
+| `PushButtonDanger()` | `PopButtonDanger()` | Red, dark text |
+| `PushButtonWarning()` | `PopButtonWarning()` | Amber, dark text |
+| `PushButtonUpdate()` | `PopButtonUpdate()` | Green, dark text |
+| `PushButtonDisabled()` | `PopButtonDisabled()` | Grey, grey text |
+| `PushButtonStatusbar()` | `PopButtonStatusbar()` | Faint background, yellow text |
+| `PushButtonLabel()` | `PopButtonLabel()` | Dark blue, white text |
+| `PushButtonLabelOutlined()` | `PopButtonLabelOutlined()` | Dark blue, white text, blue border |
+| `PushButtonTransparent()` | `PopButtonTransparent()` | No background, no inner spacing |
+| `PushButtonFrameless()` | `PopButtonFrameless()` | No background, no frame padding |
 
 ### `PushButton(styleNameOrTable)` / `PopButton(styleNameOrTable)`
 
-Universal button style - accepts a name string or a custom color table.
+Takes a style name or your own colour table.
 
 ```lua
--- By name:
+-- By name
 styles.PushButton("active")
 styles.PopButton("active")
 
--- By custom table:
-styles.PushButton({
+-- Your own colours
+local PURPLE = {
     bg = {0.2, 0, 0.5, 1},
     hover = {0.3, 0.1, 0.6, 1},
     active = {0.15, 0, 0.4, 1},
     text = {1, 1, 1, 1},
-    border = true,  -- optional, adds blue border
-})
-styles.PopButton({ border = true })  -- pass same table type to pop
+    border = true,  -- the standard 2 px blue border
+}
+styles.PushButton(PURPLE)
+styles.PopButton(PURPLE)
 
--- Outlined tag: own border colour and width, own corner radius
+-- Outlined tag with its own border and corners
 local TAG = {
     bg = {0.06, 0.14, 0.11, 1}, hover = {0.06, 0.14, 0.11, 1}, active = {0.06, 0.14, 0.11, 1},
     text = {0, 0.88, 0.63, 1},
@@ -122,48 +127,50 @@ styles.PushButton(TAG)
 styles.PopButton(TAG)
 ```
 
-`PopButton` pops by which of `border`, `borderColor` and `rounding` the table has, so pop with the table you pushed. `controls.Button` and `ButtonRow` slots take the same tables as `style`.
+Pop with the same table you pushed. `PopButton` works out what to pop from whether the table has `border`, `borderColor` or `rounding`.
 
-Valid names: `"active"`, `"inactive"`, `"danger"`, `"warning"`, `"update"`, `"disabled"`, `"success"`, `"statusbar"`, `"label"`, `"labelOutlined"`, `"transparent"`, `"frameless"`.
+Valid names: `"active"`, `"inactive"`, `"danger"`, `"warning"`, `"update"`, `"disabled"`, `"success"`, `"statusbar"`, `"label"`, `"labelOutlined"`, `"transparent"`, `"frameless"`. `"success"` is the same as `"active"`.
 
-`"success"` is an alias that pushes and pops the `active` style.
+An unknown name prints `[WindowUtils] PushButton: unknown style '<name>'` (or `PopButton`) and pushes or pops nothing. The stack stays balanced but your button comes out in the default theme, so look for that line when a button looks wrong.
 
-Any other name is rejected: `PushButton` prints `[WindowUtils] PushButton: unknown style '<name>'` and pushes nothing, and `PopButton` does the same and pops nothing. The stack stays balanced, but the widget renders with the ambient theme rather than your intended style, so watch for that message when a button looks wrong.
+Table keys: `bg`, `hover`, `active`, `text`, `border`, `borderColor`, `borderSize`, `rounding`. Missing colours fall back to `blue`, `blueHover`, then `hover` or `blueActive` for `active`, and `textWhite`.
 
-Table form: `bg`, `hover`, `active`, `text`, and `border` are the keys read. Missing colors fall back to `blue`, `blueHover`, `hover` then `blueActive`, and `textWhite` respectively. The table form always pushes 4 colors and 1 var, plus Border and FrameBorderSize when `border` is truthy, so the table you hand to `PopButton` only needs a matching `border` field.
+`controls.Button` and `ButtonRow` slots take the same names and tables as their style.
 
 ### `buttonDefaults`
 
-Pre-defined color tables for each named button style. Access via `styles.buttonDefaults.<name>`.
+The colour tables behind each named style, in `styles.buttonDefaults.<name>`.
 
 ```lua
 local danger = styles.buttonDefaults.danger
 -- { bg = {1, 0.3, 0.3, 0.88}, hover = {1, 0.38, 0.38, 1}, ... }
 ```
 
-Available keys: `active`, `inactive`, `danger`, `warning`, `update`, `disabled`, `statusbar`, `label`, `labelOutlined`, `transparent`, `frameless`.
+Keys: `active`, `inactive`, `danger`, `warning`, `update`, `disabled`, `statusbar`, `label`, `labelOutlined`, `transparent`, `frameless`.
 
-There is no `success` entry here even though `PushButton("success")` works, so code that looks a style up in `buttonDefaults` should fall back (that is what the controls layer does, defaulting to `inactive`).
+There's no `success` here even though `PushButton("success")` works, so code that looks a style up in `buttonDefaults` needs a fallback.
 
 ### Outlined Styles
 
-For sliders, progress bars, and other framed elements.
+For sliders, progress bars, inputs and other framed controls. Each pushes FrameBg, Border, PlotHistogram and a 2 px border.
 
-| Push | Pop | Appearance |
-|------|-----|------------|
-| `PushOutlined()` | `PopOutlined()` | Blue border + dark frame |
-| `PushOutlinedDanger()` | `PopOutlinedDanger()` | Red border + red histogram fill |
-| `PushOutlinedSuccess()` | `PopOutlinedSuccess()` | Green border + green histogram fill |
+| Push | Pop | Look |
+|------|-----|------|
+| `PushOutlined()` | `PopOutlined()` | Blue border, dark frame |
+| `PushOutlinedHover()` | `PopOutlinedHover()` | Bright blue border, the hovered search bar |
+| `PushOutlinedActive()` | `PopOutlinedActive()` | Green border, the focused search bar |
+| `PushOutlinedDanger()` | `PopOutlinedDanger()` | Red border, red fill |
+| `PushOutlinedSuccess()` | `PopOutlinedSuccess()` | Green border, green fill |
 
 ### Drag Color Theming
 
 #### `dragBgBase`
 
-Base background color for drag controls: `{ 0.12, 0.26, 0.50 }`.
+Base background for drags: `{ 0.12, 0.26, 0.50 }`, no alpha.
 
 #### `dragColors`
 
-Preset axis colors for `DragFloatRow`/`DragIntRow`:
+Axis colours for `DragFloatRow` and `DragIntRow`:
 
 ```lua
 styles.dragColors = {
@@ -175,70 +182,70 @@ styles.dragColors = {
 
 #### `PushDragColor(color)` / `PopDragColor()`
 
-Push colored drag style with faded blue FrameBg and axis-colored hover, active, and border. Returns `true` when it pushed (4 colors + 1 var), or `false` without pushing anything when `color` is nil, not a table, or does not have exactly 4 elements. Only call `PopDragColor()` when it returned `true`.
+Faint blue frame with the axis colour on hover, press and border. Returns `true` when it pushed (4 colours, 1 var), or `false` and pushes nothing when `color` isn't a table of 4 values. Only call `PopDragColor()` when it returned `true`.
 
 #### `PushDragDisabled()` / `PopDragDisabled()`
 
-Faded blue disabled drag style. Pushes 8 colors + 1 var (FrameBorderSize 0).
+The faded look for disabled drags, also what [lists](lists) put on inactive rows. Pushes 8 colours and sets FrameBorderSize to 0.
 
 #### `PushDragStyle(el, dim, wasHovered)` / `PopDragStyle(styleType, trulyDisabled)`
 
-High-level drag style selection used by `DragFloatRow`/`DragIntRow`. Chooses between disabled, outlined, or colored styles based on element state.
+Picks the drag look `DragFloatRow` and `DragIntRow` use.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| el | table | Element definition (needs `.color`, `.disabled`) |
-| dim | boolean\|string | `true` = fully disabled, `"dimmed"` = outlined on hover, `"dimmedColor"` = color on hover |
-| wasHovered | boolean | Whether element was hovered last frame |
+| el | table | Drag definition. Reads `.color` |
+| dim | boolean\|string\|nil | `true` disables it for real (`BeginDisabled`). `"dimmed"` looks disabled until hovered, then outlined. `"dimmedColor"` looks disabled until hovered, then shows its colour |
+| wasHovered | boolean | Whether it was hovered last frame |
 
-**Returns (Push):** `string, boolean` - styleType (`"disabled"`, `"outlined"`, `"color"`), trulyDisabled
+**Returns:** `styleType, trulyDisabled`. Pass both to `PopDragStyle`. `styleType` is `"disabled"`, `"outlined"` or `"color"`. Without `dim`, a drag with a valid `color` gets `"color"`, otherwise `"outlined"`.
 
 ### Text Styles
 
 | Push | Pop | Color |
 |------|-----|-------|
-| `PushTextMuted()` | `PopTextMuted()` | Grey (0.6) |
-| `PushTextSuccess()` | `PopTextSuccess()` | Green |
-| `PushTextDanger()` | `PopTextDanger()` | Red |
-| `PushTextWarning()` | `PopTextWarning()` | Yellow |
+| `PushTextMuted()` | `PopTextMuted()` | `greyLight` |
+| `PushTextSuccess()` | `PopTextSuccess()` | `green` |
+| `PushTextDanger()` | `PopTextDanger()` | `red` |
+| `PushTextWarning()` | `PopTextWarning()` | `yellow` |
 
 ### Other Styles
 
 | Push | Pop | Purpose |
 |------|-----|---------|
-| `PushSliderDisabled()` | `PopSliderDisabled()` | Grey slider grab + faded frame |
+| `PushSliderDisabled()` | `PopSliderDisabled()` | Grey slider grab, faded frame |
 | `PushCheckboxActive()` | `PopCheckboxActive()` | Green checkmark |
 
 ### Scrollbar Styles
 
 `PushScrollbar(opts?)` / `PopScrollbar()`
 
-Themed scrollbar with transparent track and styled thumb.
+Clear track, rounded light thumb.
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| size | number | fontSize * 0.4 (min 6) | Scrollbar thickness |
-| rounding | number | 10 | Thumb corner rounding |
-| bg | table | scrollbarBg | Track background color |
-| grab | table | scrollbarGrab | Thumb color |
-| hover | table | scrollbarHover | Thumb hover color |
-| active | table | scrollbarActive | Thumb drag color |
+| size | number | `getScrollbarSize()` | Thickness |
+| rounding | number | 10 | Thumb rounding |
+| bg | table | `scrollbarBg` | Track colour |
+| grab | table | `scrollbarGrab` | Thumb colour |
+| hover | table | `scrollbarHover` | Thumb hovered |
+| active | table | `scrollbarActive` | Thumb dragged |
 
 ### `getScrollbarSize()`
 
-Returns the default styled scrollbar width in pixels: `max(6, floor(fontSize * 0.4))`. Needs an active ImGui context.
+The default scrollbar thickness: `max(6, floor(fontSize * 0.4))`. Call it while drawing, it reads the current font size.
 
 ### External Window Styles
 
 `PushExternalWindow(overrideStyling, disableScrollbar)` / `PopExternalWindow(varCount, colorCount)`
 
-Scrollbar styling for a window you open yourself. `disableScrollbar` hides the scrollbar; otherwise `overrideStyling` gives it WindowUtils' scrollbar look. Push before that window's `Begin`, pop after its `End`. WindowUtils doesn't apply this to other mods' windows.
+Scrollbar styling for a window you open yourself. `disableScrollbar` hides the scrollbar. Otherwise `overrideStyling` gives it WindowUtils' scrollbar, and with neither nothing is pushed. Push before that window's `Begin`, pop after its `End`. WindowUtils doesn't put this on other mods' windows.
 
-**Returns (Push):** `number, number` - varCount, colorCount (pass both to Pop)
+**Returns (Push):** `varCount, colorCount`. Pass both to Pop.
 
 ### `ToColor(c)`
 
-Convert a `{r, g, b, a}` table to an ImGui U32 color value.
+Turns a `{r, g, b, a}` table into an ImGui U32 colour, for draw list calls. Give it all four values.
 
 ## Spacing Defaults
 

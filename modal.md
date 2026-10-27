@@ -1,6 +1,6 @@
 # Modal
 
-Centered modal popups with percent-based sizing, button configuration, hold-to-confirm, and a styled variant.
+Centered popup dialogs sized as a percentage of the screen, with confirm, alert and info shortcuts, hold-to-confirm buttons, a styled look and a changelog preset.
 
 The module is exposed as `wu.Modal`.
 
@@ -10,7 +10,7 @@ The module is exposed as `wu.Modal`.
 local wu = GetMod("WindowUtils")
 local modal = wu.Modal
 
--- Simple confirmation
+-- Confirmation
 modal.confirm("my_confirm", {
     title = "Delete Preset",
     body = "Are you sure?",
@@ -32,18 +32,15 @@ modal.info("my_info", {
 })
 ```
 
-Modals are centered on screen, auto-sized to content, and close when any button is clicked. Call `modal.draw()` once per frame (WindowUtils does this automatically).
+Modals sit in the middle of the screen, size to their content, and close when a button is clicked.
 
 ## How It Works
 
-Call any modal function (e.g. `modal.confirm(...)`) to open a popup. The call is typically made inside a button click handler or event callback during your `onDraw`:
+Call a modal function once, usually from a button click, and WindowUtils draws it every frame until it closes:
 
 ```lua
 registerForEvent("onDraw", function()
-    if not wu or not overlayOpen then return end
-
     if ImGui.Begin("My Mod") then
-        -- Button that opens a modal when clicked
         if wu.Controls.Button("  Delete  ", "danger") then
             wu.Modal.confirm("delete_confirm", {
                 title = "Delete Item",
@@ -58,29 +55,29 @@ registerForEvent("onDraw", function()
 end)
 ```
 
-You do not need to call `modal.draw()` yourself. WindowUtils calls it automatically each frame after your UI renders. The modal appears centered on screen and blocks interaction with content behind it until dismissed.
+Don't call `modal.draw()` yourself. WindowUtils calls it every frame, but only while the CET overlay is open, so a modal opened with the overlay shut shows up the next time it opens. The popup appears one frame after the call. It blocks clicks on everything behind it until it closes.
 
-To close a modal programmatically (e.g. from a timer or external event):
+To close one from code (a timer, some other event):
 
 ```lua
 modal.close("delete_confirm")
 ```
 
-To check if a modal is currently open:
+To check whether one is open:
 
 ```lua
 if modal.isOpen("delete_confirm") then
-    -- modal is visible
+    -- still up
 end
 ```
 
 ## Convenience Functions
 
-All four convenience functions write into the `opts` table you pass them and then hand it to `open()`. `confirm`, `alert`, and `info` overwrite `opts.buttons`, so a `buttons` array passed to them is discarded. `styled` only fills in a default Close button when `opts.buttons` is absent. Do not reuse the same opts table across calls if you care about its contents afterwards.
+These four write into the `opts` table you pass and then hand it to `open()`. `confirm`, `alert` and `info` overwrite `opts.buttons`, so any `buttons` you pass them are thrown away. `styled` only adds a Close button when you didn't pass `buttons`. Don't reuse an opts table if you need it unchanged afterwards.
 
 ### `confirm(id, opts)`
 
-Two-button dialog: Confirm + Cancel.
+Confirm and Cancel.
 
 ```lua
 modal.confirm("delete_all", {
@@ -92,7 +89,7 @@ modal.confirm("delete_all", {
 
 ### `alert(id, opts)`
 
-Single OK button.
+One OK button.
 
 ```lua
 modal.alert("save_error", {
@@ -103,7 +100,7 @@ modal.alert("save_error", {
 
 ### `info(id, opts)`
 
-Single Close button.
+One Close button.
 
 ```lua
 modal.info("about", {
@@ -114,7 +111,7 @@ modal.info("about", {
 
 ### `styled(id, opts)`
 
-Centered title (no title bar), body wrapped in a panel background. Accepts custom `buttons`.
+No title bar. The title is centered inside, and the body sits on a tinted panel. Takes your own `buttons`.
 
 ```lua
 modal.styled("status", {
@@ -128,7 +125,7 @@ modal.styled("status", {
 
 ### `open(id, opts)`
 
-Full control over modal configuration. All convenience functions call this internally.
+The one the shortcuts call. Use it when you want full control.
 
 ```lua
 modal.open("my_modal", {
@@ -146,13 +143,13 @@ modal.open("my_modal", {
 
 ### `close(id)`
 
-Close a modal programmatically. No-op for an id that is not open.
+Closes a modal from code. Does nothing for an id that isn't open.
 
-It calls `ImGui.CloseCurrentPopup()` as part of closing, which targets whatever popup is current at that moment. Calling it from a modal button callback is the intended path. Calling it while some other popup is open (a combo dropdown, for example) can close that popup instead.
+It calls `ImGui.CloseCurrentPopup()`, which closes whatever popup is current right then. From a modal button's callback that's the modal, which is the normal case. Called while some other popup is current, like an open combo dropdown, it can close that instead.
 
 ### `isOpen(id)`
 
-Returns `true` if the modal is currently open. This also covers the frame between `open()` and the popup actually being pushed.
+True while the modal is open, including the frame between `open()` and the popup first appearing.
 
 ## Options Reference
 
@@ -160,67 +157,72 @@ Returns `true` if the modal is currently open. This also covers the frame betwee
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| title | string | id | Window title (or centered heading in styled mode) |
-| body | string | nil | Text rendered above content callback |
-| content | function | nil | Callback `function(innerWidth)` for custom ImGui |
-| buttons | table[] | varies | Button definitions (see below) |
-| widthPercent | number | 33 | Modal width as % of screen width |
-| heightPercent | number | nil | Fixed height as % of screen height (nil = auto) |
-| maxHeightPercent | number | 50 | Maximum height as % of screen height |
-| paddingPercent | number | nil | Inner padding as % of screen size (applied only when greater than 0) |
-| styled | boolean | false | Centered title + panel background mode |
-| panelBg | table | {0.65, 0.7, 1.0, 0.0225} | Panel background RGBA (styled mode only) |
+| title | string | id | Title bar text (the centered heading when styled) |
+| body | string | nil | Wrapped text above `content` |
+| content | function | nil | `function(innerWidth)` for your own ImGui |
+| buttons | table[] | one OK button | Button definitions (see below) |
+| widthPercent | number | 33 | Width as % of screen width |
+| heightPercent | number | nil | Fixed height as % of screen height. nil fits the content |
+| maxHeightPercent | number | 50 | Height cap as % of screen height |
+| paddingPercent | number | nil | Extra inner padding as % of screen width (sides) and height (top and bottom). Only used above 0 |
+| styled | boolean | false | Centered title and panel background |
+| panelBg | table | {0.65, 0.7, 1.0, 0.0225} | Panel RGBA, styled only |
 
-Those eleven keys are everything `open()` reads. Extra keys are ignored, apart from the ones the convenience wrappers consume before calling `open()` (`onConfirm`, `holdToConfirm`, `holdDuration`).
+That's everything `open()` reads. The shortcuts also read `onConfirm`, `holdToConfirm` and `holdDuration` before calling it, and anything else is ignored.
 
-`buttons` defaults to a single `{ label = "OK", style = "active" }` entry when omitted. Passing an empty table renders no button row at all.
+Widths use the 16:9 part of the screen, so on an ultrawide 33% is a third of a 16:9 screen of the same height, not a third of the whole thing.
+
+The title can change between calls without opening a second modal. Only the id identifies it.
+
+`buttons = {}` draws no button row at all.
 
 ### Confirm-Specific Options
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| onConfirm | function | - | Callback when confirmed |
-| holdToConfirm | boolean | false | Require hold instead of click |
-| holdDuration | number | 1.5 | Hold duration in seconds |
+| onConfirm | function | - | Runs when confirmed |
+| holdToConfirm | boolean | false | Confirm needs a hold instead of a click |
+| holdDuration | number | 1.5 | Hold time in seconds |
 
 ### Button Definition
 
-Modal copies each entry into its own def table before handing it to `ButtonRow`, so only the fields below are forwarded. Other `ButtonRow` fields (`width`, `height`, `color`, `hoverIcon`, `hoverColor`, `elementId`, `progressFrom`, `progressStyle`, `truncatedTooltip`) are dropped by the modal layer.
+Modal copies each entry into its own def before passing it to `ButtonRow`, and only the fields below make it across. Everything else `ButtonRow` understands (`width`, `height`, `color`, `hoverIcon`, `hoverColor`, `elementId`, `alwaysShowTooltip`, `onRendered`, `progressFrom`, `progressStyle`, `truncatedTooltip` and so on) is dropped.
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | label | string | - | Button text |
-| icon | string | nil | IconGlyphs key (icon-only when no label, label + icon makes a DynamicButton) |
+| icon | string | nil | IconGlyphs key. Icon alone makes an icon button, label plus icon a DynamicButton |
 | style | string | "inactive" | Any `Styles.PushButton` name (see below) |
 | onClick | function | nil | Click callback |
-| onHold | function | nil | Hold callback (makes it a HoldButton) |
-| holdDuration | number | 2.0 | Hold duration in seconds |
-| progressDisplay | string | "overlay" | Hold progress rendering: "overlay", "replace", or "external" |
-| warningMessage | string | nil | Warning text shown by the hold button while held |
-| closesModal | boolean | true | Set false to keep modal open after click/hold |
-| weight | number | nil | Relative width in ButtonRow |
-| disabled | boolean\|string | false | Truthy greys out and suppresses clicks; `"hard"` also wraps in BeginDisabled |
+| onHold | function | nil | Hold callback, makes it a HoldButton |
+| holdDuration | number | 2.0 | Hold time in seconds |
+| progressDisplay | string | "overlay" | Hold progress: "overlay", "replace" or "external" |
+| warningMessage | string | nil | Warning text the hold button shows while held |
+| closesModal | boolean | true | `false` keeps the modal open after the click or hold |
+| weight | number | nil | Relative width in the row |
+| disabled | boolean\|string | false | Truthy greys it out and blocks clicks. `"hard"` also wraps it in BeginDisabled |
 | tooltip | string\|table | nil | Hover tooltip, passed to `Tooltips.Show` |
-| id | string | `<modalId>_btn_<i>` | Hold button identity, override if you need a stable id |
+| id | string | `<modalId>_btn_<i>` | Hold button id. Set it if you need a stable one |
 
-Valid `style` values are the names `Styles.PushButton` accepts: `"active"`, `"inactive"`, `"danger"`, `"warning"`, `"update"`, `"disabled"`, `"success"`, `"statusbar"`, `"label"`, `"labelOutlined"`, `"transparent"`, `"frameless"`.
+Valid `style` values are the names `Styles.PushButton` takes: `"active"`, `"inactive"`, `"danger"`, `"warning"`, `"update"`, `"disabled"`, `"success"`, `"statusbar"`, `"label"`, `"labelOutlined"`, `"transparent"`, `"frameless"`.
 
-Close wrapping happens at open time, not per frame:
-- With `onClick`, the callback runs first and then the modal closes (unless `closesModal = false`).
-- With `onHold` and no `onClick`, the same applies to the hold completion.
-- With neither, the button still gets a click handler that closes the modal (unless `closesModal = false`, which leaves it inert).
+Which buttons close the modal is decided when it opens:
+- `onClick` only: your callback runs, then the modal closes.
+- `onHold`: the hold runs your callback, then closes. If the button also has `onClick`, a short click runs it but never closes, since a click isn't a confirm.
+- Neither: clicking just closes the modal.
+- `closesModal = false` turns the closing off in all three cases. A button with no callbacks then does nothing.
 
 ## Sizing Examples
 
-### Dynamic (default)
+### Fit the content (default)
 
-Auto-height, 33% width, grows to fit content:
+33% wide, as tall as the content up to `maxHeightPercent`:
 
 ```lua
 modal.info("dynamic", { title = "Dynamic", body = "Grows to fit." })
 ```
 
-### Fixed Dimensions
+### Fixed size
 
 ```lua
 modal.open("fixed", {
@@ -232,7 +234,7 @@ modal.open("fixed", {
 })
 ```
 
-### With Padding
+### With padding
 
 ```lua
 modal.info("padded", {
@@ -245,7 +247,7 @@ modal.info("padded", {
 
 ## Hold-to-Confirm
 
-### Via Convenience Function
+### Through `confirm`
 
 ```lua
 modal.confirm("danger_action", {
@@ -257,7 +259,7 @@ modal.confirm("danger_action", {
 })
 ```
 
-### Via Custom Buttons
+### With your own buttons
 
 ```lua
 modal.open("custom_hold", {
@@ -274,7 +276,7 @@ modal.open("custom_hold", {
 
 ## Styled Modals
 
-The styled variant hides the ImGui title bar and renders a centered title with body/content inside a panel background.
+No title bar. The title is drawn centered inside, with the body and content on a tinted panel.
 
 ```lua
 modal.styled("about", {
@@ -284,7 +286,7 @@ modal.styled("about", {
 })
 ```
 
-### Styled with Content Callback
+### Styled with a content callback
 
 ```lua
 modal.styled("status", {
@@ -301,7 +303,7 @@ modal.styled("status", {
 })
 ```
 
-### Styled with Hold-to-Confirm
+### Styled with hold-to-confirm
 
 ```lua
 modal.confirm("styled_delete", {
@@ -315,7 +317,7 @@ modal.confirm("styled_delete", {
 })
 ```
 
-### Custom Panel Background
+### Custom panel background
 
 ```lua
 modal.styled("custom_bg", {
@@ -328,7 +330,7 @@ modal.styled("custom_bg", {
 
 ## Changelog Preset
 
-A built-in preset for displaying version history with a sidebar version list and scrollable changes panel.
+A ready-made changelog: version list down the left, that version's changes on the right.
 
 ### Basic Usage
 
@@ -348,32 +350,32 @@ modal.changelog("my_changelog", {
 })
 ```
 
-Versions are displayed in array order (put newest first). Each version entry has:
+Versions show in array order, so put the newest first. Each entry:
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| version | string | yes | Version label shown in sidebar and as the panel header |
-| date | string | no | Date shown next to version header |
-| changes | string[] | no | Array of change descriptions (rendered as bullet points, omitted renders none) |
+| version | string | yes | Shown in the list and as the panel header |
+| date | string | no | Shown next to the header |
+| changes | string[] | no | One bullet each. Leave it out for none |
 
 ### Changelog Options
 
-`changelog` builds its own `content` callback and calls `open()` with a fixed set of options. It honours only these:
+`changelog` builds its own `content` and calls `open()` with a fixed set of options. It reads only these:
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | title | string | "Changelog" | Modal title |
-| versions | table[] | {} | Array of version entries |
+| versions | table[] | {} | Version entries |
 | widthPercent | number | 30 | Modal width |
 | heightPercent | number | 75 | Modal height (fixed) |
-| maxHeightPercent | number | 80 | Max height cap |
-| buttons | table[] | Close button | Custom buttons, rendered inside the content column |
+| maxHeightPercent | number | 80 | Height cap |
+| buttons | table[] | Close button | Your own buttons |
 
-Options that `open()` supports but `changelog` ignores: `body`, `content` (replaced by the generated changelog layout), `paddingPercent`, `styled`, and `panelBg`. Passing them has no effect.
+`body`, `content`, `paddingPercent`, `styled` and `panelBg` do nothing here.
 
-The button row is drawn at the bottom of the changelog content rather than through the normal modal button row, because `changelog` passes an empty `buttons` array to `open()`. Button entries use the same fields as the Button Definition table above, and closing still works through the same close wrapping.
+The buttons sit at the bottom of the changelog layout instead of the usual button row. They take the same fields as the Button Definition table, and close the same way.
 
-An empty or missing `versions` array renders muted "No changelog entries." text. Each version's selected index is remembered per modal id for the session, and an out-of-range selection falls back to the first entry.
+With no versions it shows "No changelog entries." in muted text. The selected version is remembered per modal id for the session, and goes back to the first entry if it's out of range.
 
 ### Loading from JSON
 

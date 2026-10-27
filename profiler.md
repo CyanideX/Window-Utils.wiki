@@ -1,8 +1,8 @@
 # Profiler
 
-What your windows cost per frame. Open it from WindowUtils' settings window, **Developer > Performance**, or from code with `Profiler.Open()`. It records while it's open, on frames with the overlay open. Turn on **Overlay closed** to record only frames with the overlay shut instead, to time an `onUpdate` hook during play; it pauses while you have the overlay open to read the numbers.
+What your windows cost per frame. Open the Performance window from WindowUtils' settings window (**Developer**, then **Performance**), or from code with `Profiler.Open()`. It records while it's open, on frames with the overlay open. Turn on **Overlay Closed** to record only frames with the overlay shut instead, to time an `onUpdate` hook during play. It pauses while the overlay's open so the numbers hold still while you read them.
 
-Every window drawn with `wu.Begin` gets a row without any setup, on the frames it draws (a collapsed or closed window has none, since many mods skip `End` then). Inside a window, every [Column, Row or MultiRow](controls/layout) slot with a `name` gets a row of its own, with no profiler calls. For anything else, inside a window or outside one (an `onUpdate` hook), wrap it in a scope. To see how often something happens (a rebuild, a file write), count it.
+Every window drawn with `wu.Begin` gets a row with no setup, on the frames it draws. A collapsed or closed window gets nothing, since plenty of mods skip `End` then. Inside a window, every [Column, Row or MultiRow](controls/layout) slot with a `name` gets its own row, again with no profiler calls. For anything else, in a window or outside one (an `onUpdate` hook), wrap it in a scope. To see how often something happens (a rebuild, a file write), count it.
 
 ## Quick Start
 
@@ -19,85 +19,100 @@ c.Column("main", {
 Scopes and counters cover the rest:
 
 ```lua
-local P = GetMod("WindowUtils").Profiler
+local wu = nil
+
+registerForEvent("onInit", function()
+    wu = GetMod("WindowUtils")
+end)
 
 registerForEvent("onUpdate", function(dt)
-    P.Begin("My Mod update")
+    wu.Profiler.Begin("My Mod update")
     updateThings(dt)
-    P.End()
+    wu.Profiler.End()
 end)
 
 registerForEvent("onDraw", function()
     if wu.Begin("My Mod") then
-        P.Begin("list")
+        wu.Profiler.Begin("list")
         drawList()
-        P.End()
+        wu.Profiler.End()
     end
     wu.End()
 end)
 
 local function rebuildPath()
-    P.Count("My Mod: path rebuilds")
+    wu.Profiler.Count("My Mod: path rebuilds")
     ...
 end
 ```
 
 The Performance window then shows "My Mod" with "list" under it, "My Mod update" as a row of its own, and "My Mod: path rebuilds" per second and per frame.
 
+Always call them through the table, like above, or through `local P = wu.Profiler` and `P.Begin(...)`. Don't cache `local Begin = wu.Profiler.Begin`: while nothing records, `Begin`, `End` and `Count` are swapped for empty functions, and a cached one never gets swapped back.
+
 ## Reading the numbers
 
-- **ms/frame**: the average over every frame recorded since recording started or was reset, frames where the row didn't run included. Only frames with the overlay open are recorded, or only closed ones with **Overlay closed** on.
-- **worst ms**: the slowest single frame.
-- **calls / worst**: ImGui calls per frame and the most in one frame, with **ImGui calls** turned on (see below: this doesn't work in game).
-- **KB**: Lua memory allocated per frame, with **Memory** turned on.
-- **Frame**: average frame time and FPS over the last 240 frames, the worst since recording started, and a graph of the last 240 frames. It uses ImGui's own clock, so it's exact.
+At the top, under the buttons:
 
-With [WindowUtilsNative](native) loaded, scope times use its microsecond clock, and the cost of reading the clock is taken back out of each row, so even a tiny scope reads true. The Native section at the bottom says "Scope times use the microsecond clock" when that's the case.
+- **Graph**: frame times over the last 240 recorded frames.
+- **Status**: Not Recording, Recording, "Recording, overlay closed only", or Stopped.
+- **Average**: frame time and FPS over the last 240 recorded frames.
+- **Worst**: the slowest frame since recording started.
+- **Recorded**: how many frames, over how many seconds.
 
-Without the plugin it falls back to CET's `os.clock`, which moves in whole milliseconds, so a single frame's time comes out as 0 or 1 ms, give or take. Read the averages then, and leave it running a few seconds; a few hundred frames make them accurate to a few hundredths of a millisecond. The worst-frame column is still useful for hitches of a millisecond or more.
+The frame numbers come from ImGui's own clock, so they're not stuck at whole milliseconds like `os.clock`.
 
-In game most of a window's cost is its ImGui calls, since each one crosses from Lua into the game. A list row built from styled buttons costs about four times what one built from [text cells](controls/drags#text_definition-fields-type--text) does. CET won't let calls be counted in game (see **ImGui calls** below), so compare ms instead, or count them in WindowUtils' offline tests.
+Then one row per window and scope:
 
-**Copy report** puts every number on the clipboard as text.
+- **Avg ms**: total time divided by every frame recorded, frames where the row didn't run included.
+- **Worst ms**: the slowest single frame.
+- **KB**: Lua memory allocated per frame, only with **Memory** on.
 
-## Options in the window
+Counters come last, per second and per frame.
 
-Stop, Reset and Copy report sit on the first row, the options below them.
+With [WindowUtilsNative](native) loaded, scope times use its microsecond clock, and the cost of reading the clock is taken back out of each row, so even a tiny scope reads true. The System section's Clock line says "Microsecond" when that's the case.
+
+Without the plugin it falls back to CET's `os.clock`, which moves in whole milliseconds, so a single frame reads 0 or 1 ms. Read the averages then, and leave it running a few seconds. A few hundred frames get them to a few hundredths of a millisecond. Worst ms still catches hitches of a millisecond or more.
+
+## Buttons
 
 | Button | What it does |
 |--------|--------------|
-| Stop / Start | Stops recording and keeps the numbers; Start begins again from zero |
+| Stop / Start | Stop keeps the numbers. Start begins again from zero |
 | Reset | Starts the averages again from zero, still recording |
-| Copy report | Copies the numbers as text |
-| ImGui calls | Counts every ImGui call per row by wrapping the ImGui functions. In game CET doesn't go through the wrapped functions, so it shows "ImGui calls can't be counted here" and leaves the columns at "-". It works in WindowUtils' offline tests (`tests/test_calls.lua`), which count calls that way |
-| Memory | Lua memory allocated per frame per row, from `collectgarbage("count")`. A garbage collection inside a scope spoils that one sample, which is skipped. Starts again from zero |
-| Overlay closed | Records only frames with the overlay closed, for work done outside windows during play, and pauses while it's open so the numbers hold still. Off, closed frames are skipped instead, so window rows average over frames that could draw. Starts again from zero |
-| CET probe | Times 100 calls each of `GetWindowDrawList`, `GetStyle`, `GetCursorScreenPos` and `GetColorU32` every frame, as rows of their own: a row's ms divided by 100 is one call's cost, and its KB times 10 is about the bytes each call allocates. Runs only while it's on. Starts again from zero |
-| Native probe | Times 100 calls each of WindowUtilsNative's `Now` and `LayoutVersion`, and 10 of `LayoutNames` plus `LayoutRects`, every frame, as rows of their own: a row's ms divided by its count is one call. Greyed out without the plugin. Starts again from zero |
+| Copy Report | Every number as text on the clipboard, for a bug report |
+| Memory | Lua memory allocated per frame per row, from `collectgarbage("count")`. A garbage collection inside a scope spoils that sample, so it's skipped. Starts again from zero |
+| Overlay Closed | Records only frames with the overlay closed, for work mods do during play, and pauses while it's open. Off, closed frames are skipped instead, so window rows average over frames that could draw. Starts again from zero |
 
-## Native and Override All
+## System
 
-The bottom of the window is about [WindowUtilsNative](native) and the game around it, one line each:
+A collapsible section about [WindowUtilsNative](native) and the game around it:
 
 | Line | What it tells you |
 |------|-------------------|
-| WindowUtilsNative 1.0.0. Window list from ... | The plugin's version, and where the window list comes from: WindowUtilsNative, Window Manager's RedCetWM, or nowhere |
-| Scope times use ... | The microsecond clock and what one read costs, or `os.clock` without the plugin |
-| layout.ini (background thread): ... | How often the plugin has checked, read and parsed CET's `layout.ini`, and how long the last read and parse took. The checks happen on a thread of their own, so a slow disk never costs a game frame |
-| Live reader on: N windows, ... | The plugin reads ImGui's windows directly, for [Override All Windows](guide#override-all-windows). Shows how many windows, how many scans and how long the last one took. "Looking for ImGui" for a moment at first. If it says "off", the reason follows, and Override All falls back to working without it |
-| Game frames: ... | The game's own frame times over the last 1024 frames: average, 99th percentile, the slowest 1%, the worst, and how many hitches (frames over twice the median) |
-| Game memory: ... | The game's private memory, working set and peak, in MB |
-| Window Manager ... | Whether CET Window Manager is installed, and its plugin version |
+| Plugin | The WindowUtilsNative version, or "Not loaded" |
+| Clock | "Microsecond" and what one read costs, or "os.clock, whole ms only" without the plugin |
+| Live Reader | "On" with how many windows the plugin reads straight from ImGui, for [Override All Windows](guide#override-all-windows). "Looking for ImGui" for a moment at first. "Off" comes with the reason, and Override All falls back to working without it |
+| Scan Time | How long the reader's last scan took, while it's on |
+| Layout File | How many times the plugin has read CET's `layout.ini`, and how long the last read and parse took. That happens on a thread of its own, so a slow disk never costs a game frame |
+| Game Frames | The game's own frame times over the last 1024 recorded frames: average and 99th percentile. Frame generation doesn't count |
+| Worst Frame | The slowest of those, and how many hitches (frames over twice the median) |
+| Game Memory | The game's working set, in GB |
+| Override All | "Off", or how many windows it manages and how many aren't drawn right now. With the live reader off, it's how many it's still waiting on instead |
 
-With Override All Windows on, a line above it says how it's working: "from the live reader" with how many windows it manages and how many aren't drawn, or "by checking" when the reader is off, with how many it's waiting on and how many it left alone because their mod draws after WindowUtils. In that mode the counters list "Override All checks", how many windows it opens to check per second and per frame.
+The plugin only times game frames while the Performance window records. The rest of the time that timer's off and costs nothing.
+
+When Override All has to open windows to check them (live reader off), the counters get an "Override All checks" row: how many it opens per second and per frame.
 
 ## API
 
+Get it with `GetMod("WindowUtils").Profiler`.
+
 ### `Profiler.Begin(label)` / `Profiler.End()`
 
-Times everything between them as a row under whatever scope or window is open. Every `Begin` needs its `End`. Use a fixed string for the label; building one each frame (`"row " .. i`) allocates.
+Times everything between them as a row under whatever scope or window is open. Every `Begin` needs its `End`. Use a fixed string for the label: building one each frame (`"row " .. i`) allocates.
 
-A scope left open by an error doesn't spoil later frames: each frame starts at the top again.
+A scope left open by an error doesn't spoil later frames, since each frame starts back at the top.
 
 ### `Profiler.Count(label, n?)`
 
@@ -105,29 +120,37 @@ Adds `n` (default 1) to a counter, shown per second and per frame.
 
 ### `Profiler.SetBudget(label, ms)` / `Profiler.GetBudget(label)`
 
-The row's ms/frame turns red once it averages more than `ms`. The label is a window's title (before any `##`) or a scope's label. `nil` removes it.
+The row's Avg ms turns red once it averages more than `ms`. The label is a window's title (before any `##`), its full name or `"###id"`, or a scope's label. `nil` removes it.
 
 ### `Profiler.Open()` / `Profiler.Close()` / `Profiler.IsOpen()`
 
-Opens or closes the Performance window. Recording starts when it opens and stops when it closes.
+Opens or closes the Performance window. Recording starts when it opens and stops when it closes, overlay or not.
 
 ### `Profiler.Start(opts?)` / `Profiler.Stop()` / `Profiler.Reset()` / `Profiler.IsRecording()`
 
-Recording without the window, for a test or a console command. `opts = { calls = true, memory = true, closed = true }` turns on the extra counts and records frames with the overlay closed instead of open. `Profiler.IsRecordingClosed()` says whether it's on.
+Recording without the window, for a test or a console command. `opts = { memory = true, closed = true }` counts memory and records frames with the overlay closed instead of open. Start always begins from zero.
+
+Opening or closing the Performance window restarts or stops recording with the window's own options, so don't mix the two.
+
+`Profiler.IsCountingMemory()` and `Profiler.IsRecordingClosed()` say which options are on. `Profiler.CanCountMemory()` is false if `collectgarbage` isn't there.
 
 ### Results
 
 | Function | Returns |
 |----------|---------|
-| `Profiler.Elapsed()` | frames recorded, and the seconds they cover |
-| `Profiler.FrameTime()` | average frame time (s) over the last 240 frames, worst since Start, frames in the average |
-| `Profiler.Root()` | the tree of rows: each row has `name`, `label`, `kind` ("window" or "scope"), `depth` and `childList` |
-| `Profiler.Stats(row)` | ms per frame, calls per frame, KB per frame, worst ms, worst calls |
+| `Profiler.Elapsed()` | Frames recorded, and the seconds they cover |
+| `Profiler.FrameTime()` | Average frame time (s) over the last 240 frames, worst since Start, frames in the average |
+| `Profiler.FrameHistory(out)` | Fills `out` with the last 240 frame times in seconds, oldest first, and returns it |
+| `Profiler.ClockInfo()` | Whether scope times use the microsecond clock, and what one read costs in seconds |
+| `Profiler.Root()` | The tree of rows. Each row has `name`, `label`, `kind` ("window" or "scope"), `depth` and `childList` |
+| `Profiler.Stats(row)` | Avg ms per frame, KB per frame, worst ms |
 | `Profiler.Counters()` | `{ { label, count }, ... }` in the order they first counted |
-| `Profiler.Report()` | everything as text |
+| `Profiler.Report()` | Everything as text, what Copy Report copies |
+
+A `"Title###id"` window is one row, keyed by `"###id"` and shown by the first title it had, so a title with a live counter in it doesn't make a new row every frame.
 
 ## Cost
 
-While nothing records, `Begin`, `End` and `Count` return at once, and `wu.Begin`, `wu.End` and each named layout slot do one check each. While recording, a row it has seen before allocates nothing.
+While nothing records, `Begin`, `End` and `Count` are empty functions, and `wu.Begin`, `wu.End` and each named layout slot make one call to an empty function. While recording, a row it's already seen allocates nothing.
 
-WindowUtils' own per-frame work shows as the "WindowUtils" row, split into upkeep, tutorials and hints, its settings window, modals, Override All, notifications and saving. A floating [popout](popout) is a row of its own, named by its title, since its content belongs to the mod that owns it. The Performance window doesn't count itself.
+WindowUtils' own per-frame work shows as the "WindowUtils" row, split into upkeep, tutorials and hints, windows (settings window, Window Browser, Icon Browser), modals, Override All, notifications and saving. A floating [popout](popout) gets its own row, named by its title, since its content belongs to the mod that owns it. The Performance window doesn't count itself.

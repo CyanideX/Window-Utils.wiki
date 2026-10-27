@@ -1,6 +1,6 @@
 # Layout Controls
 
-Horizontal rows, multi-row cell layouts, vertical columns, fill-child regions, panels, and panel groups.
+Rows and columns of child windows, regions that fill the rest of the window, and panels.
 
 ## Quick Start
 
@@ -8,13 +8,13 @@ Horizontal rows, multi-row cell layouts, vertical columns, fill-child regions, p
 local wu = GetMod("WindowUtils")
 local c = wu.Controls
 
--- Horizontal row: fixed sidebar + flex content
+-- Fixed sidebar, content takes the rest
 c.Row("layout", {
     { width = 200, content = drawSidebar },
     { content = drawMainContent },
-})
+}, { height = 300 })
 
--- Fill remaining vertical space with scrollable content
+-- Scrollable area down to a 30px footer
 c.BeginFillChild("scrollArea", { footerHeight = 30 })
 -- scrollable content here
 c.EndFillChild("scrollArea")
@@ -22,94 +22,90 @@ c.EndFillChild("scrollArea")
 -- Styled panel
 c.Panel("info", function()
     ImGui.Text("Panel content")
-end)
+end, { height = "auto" })
 ```
 
 ---
 
 ## `Row(id, defs, opts?)`
 
-Horizontal row of child windows that fills available width. Uses tight horizontal spacing by default.
+A row of child windows across the available width. Cells sit closer together than normal ImGui spacing unless you ask for `normalSpacing`.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | id | string | - | Unique row ID |
-| defs | table | - | Array of child definitions |
-| opts.height | number\|nil | nil | Row height (nil = auto) |
-| opts.gap | number\|nil | ItemSpacing.y | Gap between children (tight default) |
-| opts.normalSpacing | boolean | false | Use standard ItemSpacing.x instead of tight spacing |
+| defs | table | - | Array of cell definitions |
+| opts.height | number\|nil | 0 | Row height. 0 is ImGui's "rest of the window", so pass a height unless the row is the last thing drawn |
+| opts.gap | number\|nil | ItemSpacing.y | Gap between cells |
+| opts.normalSpacing | boolean | false | Default the gap to ItemSpacing.x instead |
 
-**Child definition fields:**
+**Cell fields:**
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| content | function | - | Renders child content |
-| name | string\|nil | nil | The cell's own row in the [Performance window](profiler) |
+| content | function | - | Draws the cell |
+| name | string\|nil | nil | Gives the cell its own row in the [Performance window](profiler) |
 | width | number\|nil | nil | Fixed width in pixels |
-| cols | number\|nil | nil | Width from ColWidth grid (1-12) |
-| flex | number\|nil | 1 | Proportional share of remaining space |
-| border | boolean | false | Show child border |
+| cols | number\|nil | nil | Width from the 12-column grid (`ColWidth`) |
+| flex | number\|nil | 1 | Share of the space left over |
+| border | boolean | false | Child border |
 | flags | number | 0 | Extra ImGui window flags |
-| bg | table\|nil | nil | Background color `{r,g,b,a}` |
+| bg | table\|nil | nil | Background `{r,g,b,a}` |
+
+`width` beats `cols`, and `cols` beats `flex`. Empty or nil `defs` draws nothing.
 
 ```lua
 c.Row("layout", {
     { width = 200, content = drawSidebar },
     { content = drawMainContent },
-})
+}, { height = 300 })
 ```
 
 ## `MultiRow(id, rows, defs, opts?)`
 
-Horizontal row of child windows where cells can span the full vertical height or stack multiple rows of normal-height controls. Useful for placing a tall button alongside stacked controls. Uses tight horizontal spacing by default.
+Like `Row`, but the height is a number of control rows, and each cell either spans the full height or stacks several controls. Good for a tall button next to a couple of normal ones.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| id | string | - | Unique row ID prefix |
-| rows | number | - | Number of visual rows (determines region height) |
+| id | string | - | Unique row ID |
+| rows | number | - | How many control rows tall the region is |
 | defs | table | - | Array of cell definitions |
-| opts.gap | number\|nil | ItemSpacing.y | Horizontal spacing between cells (tight default) |
-| opts.normalSpacing | boolean | false | Use standard ItemSpacing.x instead of tight spacing |
+| opts.gap | number\|nil | ItemSpacing.y | Gap between cells |
+| opts.normalSpacing | boolean | false | Default the gap to ItemSpacing.x instead |
 
-**Height calculation:**
+The region is `rows * (frameHeight + ItemSpacing.y)` tall.
 
-Region height = `rows * (frameCache.frameHeight + frameCache.itemSpacingY)`
-
-**Cell definition fields:**
+**Cell fields:**
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | width | number\|nil | nil | Fixed width in pixels |
-| cols | number\|nil | nil | Width from ColWidth grid (1-12) |
-| flex | number\|nil | 1 | Proportional share of remaining space |
-| span | boolean\|nil | nil | If true, single child at full region height |
-| rows | table\|nil | nil | Array of content functions for stacked rows |
-| content | function\|nil | nil | Single content function |
-| name | string\|nil | nil | The cell's own row in the [Performance window](profiler) |
-| bg | table\|nil | nil | Background color `{r,g,b,a}` |
-| border | boolean | false | Show child border |
+| cols | number\|nil | nil | Width from the 12-column grid |
+| flex | number\|nil | 1 | Share of the space left over |
+| span | boolean\|nil | nil | One child at full height, draws `content` |
+| rows | table\|nil | nil | Array of functions, each in its own stacked child |
+| content | function\|nil | nil | One function at full height |
+| name | string\|nil | nil | Gives the cell its own row in the [Performance window](profiler) |
+| bg | table\|nil | nil | Background `{r,g,b,a}` |
+| border | boolean | false | Child border |
 | flags | number | 0 | Extra ImGui window flags |
 
-**Cell type resolution** (first match wins):
+Which kind of cell you get, first match wins:
 
-1. `span = true` - Span cell: single child window at full region height, calls `content()`
-2. `rows` is a non-empty array - Stack cell: each function rendered in its own nested child window
-3. `content` is a function - Single content cell at full region height
-4. None of the above - Empty child window
+1. `span == true`: one full-height child calling `content()`
+2. `rows` is a non-empty array: each function gets its own stacked child
+3. `content` is set: one full-height child
+4. Nothing: an empty child
 
-Stack row height = `floor((regionHeight - (N - 1) * itemSpacingY) / N)` where N is the number of stacked rows.
+`span` is checked with `== true`, so `span = 1` doesn't count. If a cell has both `span` and `rows`, `span` wins and `rows` is ignored without a warning.
 
-**Error handling:**
+Stacked rows are `floor((regionHeight - (N - 1) * ItemSpacing.y) / N)` tall each, where N is the number of functions.
 
-- `defs` nil or empty: returns immediately (silent)
-- `rows` not a number or < 1: logs `[WindowUtils] MultiRow '<id>': invalid rows` and returns
-- Cell has both `span` and `rows`: `span` wins, `rows` is ignored, no warning is logged
-
-`span` is matched with `== true`, so a truthy non-boolean value (`span = 1`) will not enable span mode.
+Empty or nil `defs` draws nothing. A `rows` that isn't a number of at least 1 draws nothing and logs `[WindowUtils] MultiRow '<id>': invalid rows`, once per id.
 
 ### Examples
 
-**Span cell with tall button:**
+**Tall button beside two stacked ones:**
 
 ```lua
 c.MultiRow("demo", 2, {
@@ -124,7 +120,7 @@ c.MultiRow("demo", 2, {
 })
 ```
 
-**Stack cell with three rows:**
+**Three stacked rows:**
 
 ```lua
 c.MultiRow("stack", 3, {
@@ -136,7 +132,7 @@ c.MultiRow("stack", 3, {
 })
 ```
 
-**Mixed layout with flex widths:**
+**Mixed flex widths:**
 
 ```lua
 c.MultiRow("mixed", 2, {
@@ -169,7 +165,7 @@ c.MultiRow("styled", 2, {
 })
 ```
 
-**Grid layout inside stack rows (Row/ColWidth for per-row column spans):**
+**A grid inside stacked rows.** Each stacked row is the only thing in its child, so a `Row` in there can leave its height at 0:
 
 ```lua
 c.MultiRow("grid", 3, {
@@ -188,7 +184,7 @@ c.MultiRow("grid", 3, {
             })
         end,
         function()
-            c.SliderInt("TuneVariant", "slider", val, 0, 100)
+            val = c.SliderInt("TuneVariant", "slider", val, 0, 100)
         end,
     } },
 })
@@ -196,38 +192,38 @@ c.MultiRow("grid", 3, {
 
 ## `Column(id, defs, opts?)`
 
-Vertical column of child windows that fills available height. Children can be flex (proportional), fixed height, or auto-sized.
+A column of child windows down the available height. Each slot is flex, a fixed height, or sized to its content.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | id | string | - | Unique column ID |
-| defs | table | - | Array of child definitions |
-| opts.gap | number\|nil | ItemSpacing.y x 2 | Gap between children (0 = flush) |
+| defs | table | - | Array of slot definitions |
+| opts.gap | number\|nil | ItemSpacing.y x 2 | Gap between slots. 0 is flush |
 
-`Column` has no `normalSpacing` option; it manages vertical cursor position directly instead of pushing ItemSpacing.
+There's no `normalSpacing` here. Column moves the cursor itself rather than pushing ItemSpacing.
 
-**Child definition fields:**
+**Slot fields:**
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| content | function | - | Renders child content |
-| name | string\|nil | nil | The slot's own row in the [Performance window](profiler) |
-| flex | number\|nil | 1 | Proportional share of remaining height |
-| height | number\|nil | nil | Fixed height (auto-adds `NoScrollbar`) |
-| auto | boolean\|nil | nil | Auto-size to content (no child window) |
-| border | boolean | false | Show child border. Ignored on `auto` slots |
+| content | function | - | Draws the slot |
+| name | string\|nil | nil | Gives the slot its own row in the [Performance window](profiler) |
+| flex | number\|nil | 1 | Share of the height left over |
+| height | number\|nil | nil | Fixed height. Adds `NoScrollbar` |
+| auto | boolean\|nil | nil | Sized to its content, no child window |
+| border | boolean | false | Child border. Ignored on `auto` slots |
 | flags | number | 0 | Extra ImGui window flags. Ignored on `auto` slots |
-| bg | table\|nil | nil | Background color `{r,g,b,a}`. Ignored on `auto` slots |
+| bg | table\|nil | nil | Background `{r,g,b,a}`. Ignored on `auto` slots |
 
 ### auto slots
 
-An `auto` slot calls `content()` inline, directly in the parent, with no `BeginChild` around it. That has two consequences worth knowing:
+An `auto` slot calls `content()` straight into the parent, no `BeginChild` around it. So:
 
-- `bg`, `border`, and `flags` do nothing on an `auto` slot. Wrap the content in a `Panel` if you need a background or border there.
-- Height is measured from the cursor delta on the previous frame, so on the first frame the slot reports 0 height and the gap after it is suppressed. It settles on the second frame.
-- An `auto` slot that draws nothing takes no space and no gap: the slots either side of it sit one gap apart, as if it weren't there. Handy for a section that's sometimes empty, such as a panel that has been popped out.
+- `bg`, `border` and `flags` do nothing. Wrap the content in a `Panel` if you want them.
+- Its height comes from last frame's cursor movement. On the first frame it counts as 0, so the flex slots take all the room and it can spill past the bottom for one frame. It settles on the next.
+- If it draws nothing it takes no space and no gap, and the slots either side sit one gap apart. Handy for a section that's sometimes empty, like a panel that's been popped out.
 
-Auto heights are cached per column `id` and invalidated when the number of defs changes, so keep the def count stable across frames where you can.
+Measured heights are kept per column `id` and slot index. When the number of slots changes, only the ones past the new end are dropped, so inserting a slot in the middle hands the old heights to the wrong slots for a frame. Keep the slot count steady where you can.
 
 ```lua
 c.Column("page", {
@@ -241,47 +237,47 @@ c.Column("page", {
 
 ## `BeginFillChild(id, opts?)`
 
-Child region that fills remaining vertical space.
+A child that takes the rest of the window's height, minus an optional footer.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| id | string | - | Child window ID (## prefix added automatically if missing) |
-| opts.footerHeight | number | 0 | Reserve space at bottom. When non-zero, one ItemSpacing.y is also reserved: the value in effect at the call, so spacing you pushed around the child counts |
-| opts.border | boolean | false | Show border |
-| opts.flags | number | 0 | Extra ImGui window flags (`AlwaysUseWindowPadding` is always applied) |
-| opts.bg | table\|false\|nil | subtle blue | Background color `{r,g,b,a}`. Omit for the standard panel background, pass `false` for transparent |
-| opts.elementId | string\|nil | nil | Tutorial/bounds target ID, reported by `EndFillChild` while bounds reporting is active |
+| id | string | - | Child ID. `##` is added if it's missing |
+| opts.footerHeight | number | 0 | Space kept free at the bottom. When it's above 0, one ItemSpacing.y is kept too, read at the call, so spacing you've pushed counts |
+| opts.border | boolean | false | Child border |
+| opts.flags | number | 0 | Extra ImGui window flags. `AlwaysUseWindowPadding` is always on |
+| opts.bg | table\|false\|nil | panel blue | Background `{r,g,b,a}`. Leave it out for the standard panel tint, `false` for none |
+| opts.elementId | string\|nil | nil | Tutorial/bounds target ID, reported by `EndFillChild` while bounds reporting is on |
 
-**Returns:** `boolean` - true if the child region is visible (not clipped or collapsed)
+**Returns:** `boolean` - whether the child is visible (not clipped or collapsed)
 
-Child height is `contentAvail - footerHeight - spacing`, floored at 1px.
+The child is `available height - footerHeight - spacing` tall, never less than 1px.
 
 ## `EndFillChild(id)`
 
-End fill child. Pass the same `id` used in `BeginFillChild` so the background color, scrollbar style, and bounds report resolve against the right entry.
+Closes the child. Pass the same `id` you gave `BeginFillChild` so the right background, scrollbar style and bounds report get closed.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| id | string | Child ID passed to `BeginFillChild` |
+| id | string | ID passed to `BeginFillChild` |
 
 ### Always call EndFillChild
 
-`BeginFillChild` returns a visibility boolean, not a "did it open" boolean. The ImGui child, and the scrollbar and background styles around it, are pushed regardless of what it returns. So `EndFillChild` must be called **unconditionally**, on every path, or the ImGui stack is left unbalanced and the window will misrender or crash.
+`BeginFillChild` returns whether the child is visible, not whether it opened. The child and the styles around it are pushed either way, so call `EndFillChild` on every path. Skip it and the ImGui stack is left unbalanced, and the window misrenders or crashes.
 
 ```lua
--- Correct: End is not conditional
+-- Right: End always runs
 c.BeginFillChild("scrollArea", { footerHeight = 30 })
 -- content
 c.EndFillChild("scrollArea")
 
--- Wrong: skipping End when the region is clipped corrupts the ImGui stack
+-- Wrong: a clipped region skips End and breaks the ImGui stack
 if c.BeginFillChild("scrollArea") then
     -- content
     c.EndFillChild("scrollArea")
 end
 ```
 
-The return value is worth reading only as a hint that content is offscreen, so you can skip expensive work inside the region. Skip the content, never the `End`:
+Use the return value to skip expensive content that's off screen. Skip the content, never the `End`:
 
 ```lua
 local visible = c.BeginFillChild("scrollArea", { footerHeight = 30 })
@@ -291,83 +287,85 @@ end
 c.EndFillChild("scrollArea")
 ```
 
-Calling `EndFillChild(nil)` still ends the child and pops the scrollbar style, and logs `[WindowUtils] EndFillChild: nil id`, but it cannot pop the background color. Always pass the ID.
+`EndFillChild(nil)` still ends the child and pops the scrollbar style, and logs `[WindowUtils] EndFillChild: nil id` once. It can't pop the background colour though, so always pass the id.
+
+A footer under a fill child:
 
 ```lua
-c.BeginFillChild("scrollArea", { footerHeight = 30, bg = {0.1, 0.1, 0.1, 0.5} })
+c.BeginFillChild("scrollArea", { footerHeight = 30, bg = { 0.1, 0.1, 0.1, 0.5 } })
 -- scrollable content
 c.EndFillChild("scrollArea")
-ImGui.Button("Footer Button", c.RemainingWidth(), 0)
+ImGui.Button("Footer Button", c.RemainingWidth(), 30)
 ```
 
 ## `Panel(id, contentFn, opts?)`
 
-Child region with optional background color and border. Always has internal padding (`AlwaysUseWindowPadding`). A simpler alternative to `BeginFillChild`/`EndFillChild` for non-expanding regions.
+A child window with the panel background and window padding always on. Simpler than `BeginFillChild`/`EndFillChild` when the region doesn't need to stretch.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| id | string | - | Child window ID (auto-prefixed with `##` if needed) |
-| contentFn | function | - | Renders panel content |
-| opts.bg | table\|false | subtle blue | Background color `{r,g,b,a}` or `false` for none |
-| opts.border | boolean | false | Show border |
-| opts.borderOnHover | boolean | false | Show border only when hovered |
-| opts.width | number | 0 | Panel width (0 = fill available) |
-| opts.height | number\|"auto" | 0 | Panel height (0 = fill remaining height, `"auto"` = measured from content on the previous frame) |
-| opts.flags | number | 0 | Extra ImGui window flags (`AlwaysUseWindowPadding` is always applied) |
-| opts.resizable | boolean | false | Add a drag handle at the bottom edge for vertical resizing |
-| opts.minHeight | number | 50 | Minimum height when resizable |
-| opts.maxHeight | number | 2000 | Maximum height when resizable |
-| opts.elementId | string\|nil | nil | Tutorial/bounds target ID. Only reported while bounds reporting is active |
+| id | string | - | Child ID. `##` is added if it's missing |
+| contentFn | function\|nil | nil | Draws the panel content |
+| opts.bg | table\|false | panel blue | Background `{r,g,b,a}`, or `false` for none |
+| opts.border | boolean | false | Border. Has to be `true`, not just truthy |
+| opts.borderOnHover | boolean | false | Border only while hovered |
+| opts.width | number | 0 | Width. 0 fills the available width |
+| opts.height | number\|"auto" | 0 | Height. 0 fills the rest of the window, `"auto"` uses the content height measured last frame |
+| opts.flags | number | 0 | Extra ImGui window flags. `AlwaysUseWindowPadding` is always on |
+| opts.resizable | boolean | false | Adds a drag handle under the panel for resizing its height |
+| opts.minHeight | number | 50 | Smallest height when resizable |
+| opts.maxHeight | number | 2000 | Largest height when resizable |
+| opts.elementId | string\|nil | nil | Tutorial/bounds target ID. Only reported while bounds reporting is on |
 
-`resizable` and `height = "auto"` are mutually exclusive. When `resizable` is set, auto measurement is skipped and the height comes from the drag state instead, seeded from `opts.height` when it is a positive number and 200 otherwise. The dragged height persists per panel `id` for the session; it is not saved to disk.
+`resizable` and `height = "auto"` don't mix. With `resizable` the height comes from the drag, starting at `opts.height` if that's a positive number and 200 otherwise. The dragged height lasts for the session per panel `id`. It isn't saved.
 
-On the first frame a `height = "auto"` panel falls back to 100px before its measurement lands.
+A `height = "auto"` panel is 100px on its first frame, before it has a measurement.
+
+The background only covers the panel itself. Child windows you open inside it don't inherit it.
 
 ```lua
 c.Panel("info", function()
     ImGui.Text("Panel content")
-end)
+end, { height = "auto" })
 
 c.Panel("interactive", function()
     ImGui.Text("Hover me")
-end, { borderOnHover = true })
+end, { borderOnHover = true, height = "auto" })
 
 c.Panel("fixed", drawContent, { width = 300, height = 200 })
 ```
 
 ### `getPanelAutoHeight(id)`
 
-Read the content height a `height = "auto"` panel measured on the previous frame.
+The content height a `height = "auto"` panel measured last frame.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| id | string | Panel ID (without the `##` prefix, matching what you passed to `Panel`) |
+| id | string | The id exactly as you passed it to `Panel` |
 
-**Returns:** `number|nil` - measured height in pixels, or nil if that panel has not drawn yet or does not use `height = "auto"`
+**Returns:** `number|nil` - height in pixels, or nil if that panel hasn't drawn yet or doesn't use `height = "auto"`
 
 ## `PanelGroup(id, contentFn, opts?)`
 
-Visual panel wrapper that constrains content width with symmetric padding. Uses a `BeginChild` sub-region internally so that `GetContentRegionAvail()` correctly reports the reduced width for all child elements (buttons, rows, etc.). Background and border are drawn via DrawList with rounding.
+A padded panel that scrolls with its parent instead of getting its own scroll area. Inside it, `GetContentRegionAvail()` reports the padded width, so buttons and rows size to the panel. The background and border are drawn behind it with rounded corners.
 
-Use this instead of `Panel` when you need a styled panel that participates in the parent scroll region without creating a nested scroll context. Content height auto-sizes to fit.
+Use it over `Panel` when the panel should be part of the parent's scroll. Height always fits the content.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| id | string | - | Unique identifier (for hover state tracking) |
-| contentFn | function\|nil | nil | Callback that renders panel content |
-| opts.bg | table\|false | subtle blue | Background color `{r,g,b,a}` or `false` for none |
-| opts.border | boolean | false | Show border. Matched with `== true`, so a truthy non-boolean will not enable it |
-| opts.borderOnHover | boolean | false | Show border only when hovered |
-| opts.elementId | string\|nil | nil | Tutorial/bounds target ID. Only reported while bounds reporting is active |
+| id | string | - | Unique id |
+| contentFn | function\|nil | nil | Draws the panel content |
+| opts.bg | table\|false | panel blue | Background `{r,g,b,a}`, or `false` for none |
+| opts.border | boolean | false | Border. Has to be `true`, not just truthy |
+| opts.borderOnHover | boolean | false | Border only while the mouse is over the panel |
+| opts.elementId | string\|nil | nil | Tutorial/bounds target ID. Only reported while bounds reporting is on |
 
-`borderOnHover` does hit-testing against the panel rect using the raw mouse position, then tracks hover and draws the border.
-
-The inner child window is forced to `NoScrollbar + NoScrollWithMouse` and sized from the previous frame's measured content height, so the first frame renders at 0 height. Content taller than the parent will be clipped rather than scrolled; use `Panel` when the region needs its own scrollbar.
+The height comes from last frame's content, so the first frame draws at 0 height. The inner child has `NoScrollbar` and `NoScrollWithMouse`, so anything taller than it gets clipped, not scrolled. Use `Panel` when the region needs its own scrollbar.
 
 ```lua
 c.PanelGroup("info", function()
     ImGui.Text("This panel scrolls with its parent")
-    ImGui.Text("No nested scroll context")
+    ImGui.Text("No nested scroll area")
 end)
 
 c.PanelGroup("hover_panel", function()
