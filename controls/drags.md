@@ -92,7 +92,7 @@ Several drags, and optionally buttons, text and time-of-day drags, on one line. 
 | state | table\|nil | nil | A table you keep for this row. Turns on hover reveal, delta tracking and `onRelease`, and stops per-frame allocation |
 | id | string\|nil | nil | [Bind](bind) rows only: tells apart two bound rows whose first key is the same |
 
-DragFloatRow has no speed default of its own, so with no `speed` and no `min`/`max` the speed works out to infinity. Give the row a `speed` or give its drags limits.
+With no `speed` anywhere, a drag moves at `(max-min)/200`. If either end is open (no `min` or no `max`) there's no range to go by, so it moves at 0.1 instead.
 
 **Returns:** `table, boolean` - one value per drag or time element (buttons and text skipped), whether any changed
 
@@ -170,7 +170,7 @@ A disabled button is still drawn as a button in the faded style, so it lights up
 | default | number\|nil | nil | Right-click resets to this, in seconds |
 | tooltip | string\|nil | nil | Hover tooltip |
 | onChange | function\|nil | nil | `(newSeconds, key)`. Used instead of `opts.onChange` |
-| onRelease | function\|nil | nil | `(seconds)`. Needs `opts.state`. It's meant for the end of a drag, but it also fires every frame the mouse rests on the element, so keep it cheap |
+| onRelease | function\|nil | nil | `(seconds)`. Needs `opts.state`. Fires once when a drag ends, and once when a double-click edit is committed or left |
 | key | any\|nil | nil | Handed back to `onChange` |
 | color | table\|nil | nil | Base colour `{r,g,b,a}`, same as a drag |
 | disabled | boolean\|string\|nil | nil | Falls back to `opts.disabled` |

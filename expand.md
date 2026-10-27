@@ -136,7 +136,7 @@ end
 
 `getExpandSizePx` follows the toggle's own animation, so the constraints open smoothly with the panel. No separate constraint animation needed.
 
-On the very first frame the toggle hasn't drawn yet, so `getExpandSizePx` returns 0 and the window can pop for a frame. `split.registerToggle(id, windowName)` before `Begin()` lets it fall back to the window cache. See [toggle](toggle) for what that covers.
+On the very first frame the toggle hasn't drawn yet, so `getExpandSizePx` returns 0 and the window can pop for a frame. `split.registerToggle(id, windowName, side)` before `Begin()` lets it fall back to the window cache. See [toggle](toggle) for what that covers.
 
 ## Expand API
 

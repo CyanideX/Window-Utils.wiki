@@ -96,7 +96,7 @@ The same tabs as a column of square icon buttons down the left, with the selecte
 
 How it differs from `bar`:
 
-- A badge is always a dot in the button's top-right corner, numbers included, coloured by `badgeColor`. Only nil, `false` and `0` hide it.
+- A badge is always a dot in the button's top-right corner, numbers included, coloured by `badgeColor`. Whatever hides a badge in `bar` hides it here too: nil, `false`, `0` and negative numbers.
 - The content sits in a group right of the column, with a thin rule between. `noScroll` does nothing here. Wrap the content in your own child or `Panel` if it needs to scroll.
 - A click selects straight away, and so does a pending `select()`. ImGui's tab bar takes a frame, this doesn't.
 
@@ -121,7 +121,7 @@ end
 
 Select a tab from code, by 1-based index. `bar` picks it up the next frame it draws, `vertical` right away. Works before the bar has ever drawn.
 
-The index isn't checked, so keep it in range. In `bar` an out-of-range index is used up and nothing changes. In `vertical` one past the end lands on the last tab, and 0 or less leaves no tab selected.
+An index with no tab behind it (0, or past the end) changes nothing, in either view. It does stay pending though, so if the list later grows a tab at that index, it gets picked. Call `select` again with a real index to replace it.
 
 ### `getSelected(id)`
 

@@ -82,7 +82,7 @@ Draws nothing if `colors` is nil or empty.
 | displayName | string | No | Tooltip label, wins over `name` |
 | category | string | No | Groups entries under a label and separator |
 
-The highlight is a plain string compare between `entry.hex` and `selectedHex`, so `"ff0000"`, `"FF0000"` and `"#FF0000"` are three different colours to it. Leave the `#` off: the tooltip adds its own, and a `#` in the hex shows up doubled.
+The highlight is a plain string compare between `entry.hex` and `selectedHex`, so `"ff0000"`, `"FF0000"` and `"#FF0000"` are three different colours to it. Pick one form and stick to it.
 
 Entries without a `category` go in one unlabeled group, placed where the first of them appears. Sorting happens inside each group, never across groups. The sorted layout is cached per grid `id` and rebuilt when the count, the sort mode, or any entry (or its `hex` or `category`) changes.
 

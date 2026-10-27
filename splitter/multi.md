@@ -79,6 +79,8 @@ Underneath, each direction is its own splitter (`mymod_details:h` and `mymod_det
 
 Panels with a `width`/`height` get their share first, and whatever's left is split between the rest by `flex` weight. Percentages are of the space the panels share.
 
+Sizes are worked out against that real space on the first frame the splitter draws, so `width = 200` starts the panel at 200 pixels however wide the window is. The same goes for `maxWidth`/`maxHeight` and pixel minimums. If the sized panels don't fill the space, the last panel takes what's left. A saved layout still wins over all of this. The sizes then only decide where a reset puts the dividers.
+
 `width`, `height` and `flex` only set where the dividers start. After that the user's divider positions, or the saved ones, own the layout. `maxWidth`/`maxHeight` come from the panel list of the first call, so changing them later does nothing either. `content`, the min fields, `autoMin` and `buttonRowIds` are read from whatever list you pass each frame.
 
 With `autoMin` on (the default) and no explicit min, a panel can't get smaller than one icon button plus window padding, so it can't be dragged down to nothing. `opts.minPct` is only the minimum for a panel with `autoMin = false` and no min of its own. In a side-by-side layout, if a `controls.Panel` inside shows a scrollbar, its width is added to the minimum.

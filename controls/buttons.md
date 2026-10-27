@@ -118,7 +118,7 @@ It switches to the icon below `min(frameHeight * 1.5, label width)`. Short label
 - `"iconText"`: icon and label side by side, the label cut to fit with the full text in the tooltip, and just the icon below `iconThreshold`
 - `"icon"`: always the icon
 
-**Link groups:** when one button in a group goes to its icon, the buttons drawn after it in the same frame follow. Buttons drawn before it don't, so put the one most likely to shrink first. An empty or non-string group does nothing.
+**Link groups:** when one button in a group goes to its icon, the whole group follows. Buttons drawn after it switch in the same frame, ones drawn before it a frame later. An empty or non-string group does nothing.
 
 **Returns:** `boolean` - true if clicked
 
@@ -158,7 +158,7 @@ A row of buttons that splits the width between them. Icon-only buttons take what
 
 **Give every row an `id` when a window has more than one.** Icon-only buttons are named by position (`##btnrow_3`), so two rows without ids share the ids of their third, fourth, ... icons. A click on one then goes to the other row's button, which flickers and does nothing.
 
-**Give every `onHold` slot its own `id` too.** Without one it's named by position as well, and the row `id` doesn't scope it. Two rows with a hold slot at the same index share the hold, and the row drawn first gets the trigger, whichever one you held.
+**Same goes for `onHold` slots.** Without their own `id` they're named by position inside the row's `id`. Two rows without ids that both have a hold slot at the same index share the hold, and the row drawn first gets the trigger, whichever one you held. A slot that `progressFrom` points at needs its own `id` anyway.
 
 **Button definition fields:**
 
@@ -185,12 +185,12 @@ A row of buttons that splits the width between them. Icon-only buttons take what
 | progressDisplay | string | Passed to HoldButton |
 | linkGroup | string\|nil | Passed to `DynamicButton` |
 | displayMode | string\|nil | Passed to `DynamicButton`: `"text"`, `"iconText"` or `"icon"` |
-| id | string\|nil | Hold button ID. Set it on every `onHold` slot |
+| id | string\|nil | Hold button ID. Needed for `progressFrom` to find it |
 | elementId | string\|nil | Tutorial/bounds target ID |
 | onRendered | function\|nil | Called right after the button's drawn, before the next one |
 | type | string\|nil | Pick the slot type yourself: `"button"`, `"label"`, `"icon"`, `"hold"`, `"dynamic"` or `"progress"` |
 
-**Progress from another button:** when a slot's `progressFrom` names a hold button that's being held, the slot shows its progress bar instead. Neighbouring slots with the same string `progressFrom` merge into one bar across their combined width. A list of IDs shows the first one being held, without merging. `progressStyle` can be a table of style names keyed by source ID, but only with the list form. With a single string ID, use a style name.
+**Progress from another button:** when a slot's `progressFrom` names a hold button that's being held, the slot shows its progress bar instead. Neighbouring slots with the same string `progressFrom` merge into one bar across their combined width. A list of IDs shows the first one being held, without merging. `progressStyle` can be a style name or a table of style names keyed by source ID, with either form. A source missing from the table gets `"danger"`.
 
 **Slot types.** Without `type`, the slot type comes from the def's shape, first match wins:
 
@@ -349,7 +349,7 @@ c.DynamicButton("Favorites", "Star", {
 })
 ```
 
-The usual presets are `green`, `blue`, `red`, `yellow`, `orange`, `grey`, `textBlack`, `textWhite` and `transparent`. The first six also have `*Hover` and `*Active` versions, and grey adds `greyText`, `greyLight` and `greyDim`. Any key in `styles.colors` works. Stick to real keys: `Button` and row slots skip a name they don't know, but `DynamicButton`'s `color`/`iconColor` and a slot's `hoverColor` don't.
+The usual presets are `green`, `blue`, `red`, `yellow`, `orange`, `grey`, `textBlack`, `textWhite` and `transparent`. The first six also have `*Hover` and `*Active` versions, and grey adds `greyText`, `greyLight` and `greyDim`. Any key in `styles.colors` works. A name it doesn't know is skipped, so the button keeps its style's colour, and `[WindowUtils] Unknown colour '<name>'` goes in the log once.
 
 ---
 
@@ -357,4 +357,4 @@ The usual presets are `green`, `blue`, `red`, `yellow`, `orange`, `grey`, `textB
 
 `active`, `inactive`, `danger`, `warning`, `update`, `success` (same as `active`), `disabled`, `statusbar`, `label`, `labelOutlined`, `transparent`, `frameless`.
 
-An unknown name pushes no colours, so the button gets ImGui's default look, and `[WindowUtils] PushButton: unknown style '<name>'` lands in the log every time it's drawn. Icon-only buttons fall back to the `inactive` colours instead.
+An unknown name pushes no colours, so the button gets ImGui's default look, and `[WindowUtils] PushButton: unknown style '<name>'` lands in the log once. Icon-only buttons fall back to the `inactive` colours instead.

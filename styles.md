@@ -131,7 +131,7 @@ Pop with the same table you pushed. `PopButton` works out what to pop from wheth
 
 Valid names: `"active"`, `"inactive"`, `"danger"`, `"warning"`, `"update"`, `"disabled"`, `"success"`, `"statusbar"`, `"label"`, `"labelOutlined"`, `"transparent"`, `"frameless"`. `"success"` is the same as `"active"`.
 
-An unknown name prints `[WindowUtils] PushButton: unknown style '<name>'` (or `PopButton`) and pushes or pops nothing. The stack stays balanced but your button comes out in the default theme, so look for that line when a button looks wrong.
+An unknown name pushes or pops nothing, and the first time it comes up you get `[WindowUtils] PushButton: unknown style '<name>'` (or `PopButton`) in the log, once per name. The stack stays balanced but your button comes out in the default theme, so look for that line when a button looks wrong.
 
 Table keys: `bg`, `hover`, `active`, `text`, `border`, `borderColor`, `borderSize`, `rounding`. Missing colours fall back to `blue`, `blueHover`, then `hover` or `blueActive` for `active`, and `textWhite`.
 

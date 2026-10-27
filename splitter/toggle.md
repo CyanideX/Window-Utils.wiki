@@ -118,7 +118,7 @@ Opens or closes the panel from code. In expand mode the window resizes with it. 
 | id | string | Toggle id |
 | open | boolean | Open or closed |
 
-> **It doesn't save like a click does.** A click saves to the explicit window cache (with `persist` and `windowName`) and to the automatic layout cache. `setToggle` only saves to the explicit one. If you rely on automatic saving, a state you set from code is lost. Next session starts from the last state the user clicked, or the default.
+It saves the same way a click does: to the explicit window cache with `persist` and `windowName`, otherwise to the automatic layout cache. So a state you set from code comes back next session too. With automatic saving, the toggle needs to have drawn inside a window first, same as for a click.
 
 ### `getToggle(id)`
 
@@ -177,9 +177,9 @@ The pixels the panel adds to the window right now: the full (grid-aligned) size 
 
 **Returns:** `number`, never nil. 0 for a toggle that isn't in expand mode.
 
-Before the toggle has drawn there's no state to read. If you called `registerToggle(id, windowName)`, it works the size out from the window cache. If you didn't, it returns 0 on the first frame and the constraints pop for a frame. That fallback only reads the cached height right now, so it only helps top and bottom panels.
+Before the toggle has drawn there's no state to read. If you called `registerToggle`, it works the size out from the window cache: how much wider the window was than its base for a left or right panel, how much taller for top or bottom. If you didn't, it returns 0 on the first frame and the constraints pop for a frame.
 
-### `registerToggle(id, windowName)`
+### `registerToggle(id, windowName, side)`
 
 Tells `getExpandSizePx` which window a toggle lives on, so it can use the cached window size on the first frame. Call it once during init or before `Begin()`. Calling it again is harmless. It doesn't create the toggle or set up expand mode.
 
@@ -187,9 +187,10 @@ Tells `getExpandSizePx` which window a toggle lives on, so it can use the cached
 |-----------|------|-------------|
 | id | string | Toggle id |
 | windowName | string | Window the toggle is in |
+| side | string\|nil | The toggle's `side`, so it knows whether to read the cached width or height. Leave it out and it uses whichever one grew, height first. Pass it if the window has panels on two axes |
 
 ```lua
-split.registerToggle("sidebar", "MyMod")
+split.registerToggle("sidebar", "MyMod", "left")
 ```
 
 ### `destroy(id)`

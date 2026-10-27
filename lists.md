@@ -131,13 +131,13 @@ Create a plain table once and pass it every frame. The list only changes its fie
 
 `focusIndex`, `selectedIndex` and `scrollTarget` are only checked on a list with items. An empty list leaves them alone.
 
-With `itemHeight`, `scrollTarget` only works for a row the clipper is already drawing. A row out of view never draws, so the request just waits.
+With `itemHeight`, every row is the same height, so the list knows where the target sits and scrolls straight there, even when the clipper isn't drawing it.
 
 **The list sets, you read:**
 
 | Field | Type | Description |
 |-------|------|-------------|
-| hoveredIndex | number\|nil | Row under the mouse this frame |
+| hoveredIndex | number\|nil | Row under the mouse this frame. nil on an empty list |
 | activeIndex | number\|nil | Highlighted row, from hover or a mouse press inside it. Clears `unhighlightDelay` seconds after the mouse leaves |
 | _hoverExitTime | number\|nil | Unhighlight timer. Leave it alone |
 | _dragdrop | table\|nil | Drag state, made when `reorderable` is on. Leave it alone |

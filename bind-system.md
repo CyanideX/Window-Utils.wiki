@@ -333,13 +333,14 @@ c:DragFloatRow(IconGlyphs.ArrowAll, {"posX", "posY", "posZ"}, -1000, 1000, {
 
 **opts fields:** `drags` (per-drag fields, by position), `speed`, `cols`, `mode`, `def`, `tooltip`, `precisionMultiplier`, `noPrecision`, `spacing`, `id`, `onChange`
 
-- `drags[i]` takes the [drag row fields](drags) (`label`, `onChange`, colours and so on) for the drag at that position. They're read when the row is first built, or when its keys change.
+- `drags[i]` takes the [drag row fields](drags) (`label`, `min`, `max`, `default`, colours and so on) for the drag at that position. They're read every frame, so you can change them on the fly, and they win over the row's `min`, `max` and `defaults[key]`.
 - `def` names a defs entry whose fields fill in any opts you left out.
 - `id` replaces `keys[1]` in the row's ID. Use it when two rows start with the same key.
 - Search dimming goes by the def of `keys[1]`.
-- Put `onChange` on each drag in `drags` rather than in `opts`. A row-level `opts.onChange` fires twice in delta mode, with two different argument lists.
+- `opts.onChange(values, keys)` fires once per change, after the new values are in `data` and `onSave` has run. `values` has one number per key, in order. It's the same table every frame, so copy out what you need.
+- An `onChange` on a single drag in `drags` gets `(newValue, key)` straight from the row, before bind writes `data`.
 
-**Delta mode:** with `opts.mode = "delta"`, each drag sits at 0 and reports how far it moved. Bind doesn't write those to `data`, so apply them yourself in each drag's `onChange(delta, key)`. Right-click still sets `data[key]` back to `defaults[key]` and calls `onSave`.
+**Delta mode:** with `opts.mode = "delta"`, each drag sits at 0 and reports how far it moved. Bind doesn't write those to `data` and doesn't call `onSave`, so apply them yourself. `opts.onChange(values, keys)` gets every drag's delta for the frame (0 for the ones that didn't move), or put `onChange(delta, key)` on each drag in `drags`. Right-click still sets `data[key]` back to `defaults[key]` and calls `onSave`, without calling `onChange`.
 
 **Returns:** `values` (table of numbers), `anyChanged` (boolean)
 

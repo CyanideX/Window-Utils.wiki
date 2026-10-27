@@ -187,7 +187,7 @@ A small swatch, the color's name, and optionally its hex code.
 | g | number | Green (0.0-1.0) |
 | b | number | Blue (0.0-1.0) |
 | displayName | string | Name shown next to the swatch |
-| hex | string\|nil | Shown under the name as `#RRGGBB`, uppercased. Left out when nil |
+| hex | string\|nil | Shown under the name as `#RRGGBB`, uppercased. The `#` is optional. Left out when nil |
 
 ```lua
 ImGui.Button("##color_preview")
