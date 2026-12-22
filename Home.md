@@ -234,11 +234,8 @@ WindowUtils/
 │   ├── core.lua          # Window state, grid snap, animations, constraints
 │   ├── settings.lua      # Configuration and saving
 │   ├── override.lua      # Override All Windows
-│   ├── override/         # Its drag and snap tracking, and the fallback for when the live reader is off
 │   ├── placement.lua     # Hide, lock and place for wu.Windows and the API
-│   ├── parking.lua       # Where hidden windows go (10000, 10000), and what counts as hidden
-│   ├── windowkey.lua     # "Title###id" windows go by "###id"
-│   ├── effects.lua       # Dim, grid overlay, blur
+│   ├── effects.lua       # Dim, grid overlay, blur, tutorial and hint outlines
 │   ├── discovery.lua     # Window list from WindowUtilsNative
 │   ├── native.lua        # wu.Native
 │   ├── bounds.lua        # UI element bounds tracking
@@ -246,7 +243,7 @@ WindowUtils/
 ├── modules/
 │   ├── begin.lua         # Begin/End wrapper (registration, update, ignore)
 │   ├── controls/         # Control sub-modules (buttons, sliders, drags, etc.)
-│   ├── splitter/         # Splitter sub-modules (core, split, toggle)
+│   ├── splitter.lua      # Split and toggle panels (state and bars in splitter/core.lua)
 │   ├── expand.lua        # Expand panel window resizing
 │   ├── styles.lua        # ImGui style helpers
 │   ├── tooltips.lua      # Tooltip helpers
@@ -259,13 +256,13 @@ WindowUtils/
 │   ├── hider.lua         # Hides other windows during tutorials
 │   ├── profiler.lua      # wu.Profiler
 │   ├── windows.lua       # wu.Windows
+│   ├── utils.lua         # Shared helpers, window names and where hidden windows go
 │   └── ...               # Other modules
 └── ui/
     ├── ui.lua            # Settings window
-    ├── uidefs.lua        # Setting labels and tooltips
-    ├── browser.lua       # Window browser
+    ├── browser.lua       # Window browser and icon browser
     ├── profilerwindow.lua # Performance window
-    └── iconwindow.lua    # Icon browser window
+    └── tutorials.lua     # WindowUtils' own tutorials
 ```
 
 The native plugin lives outside the mod folder, at `red4ext/plugins/WindowUtils/WindowUtilsNative.dll`.

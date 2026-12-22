@@ -150,16 +150,11 @@ The controls live in `modules/controls/`:
 | `core.lua` | Frame cache, Scaled, ColWidth, RemainingWidth, IconButton, time helpers |
 | `display.lua` | ProgressBar, ColorEdit4, SwatchGrid, Text*, Separator, SectionHeader, HeaderIconGlyph |
 | `buttons.lua` | Button, ToggleButton, FullWidthButton, DisabledButton, StatusBar, DynamicButton, ButtonRow, ButtonBlock |
-| `sliders.lua` | SliderFloat, SliderInt, SliderDisabled, TimeSlider |
 | `holdbuttons.lua` | HoldButton, ActionButton, StatusRow, hold progress helpers |
 | `inputs.lua` | InputText, InputFloat, InputInt, Checkbox, Combo, StringCombo, SearchBar, SearchBarPlain |
-| `combo.lua` | The dropdown Combo and StringCombo draw with (internal, not on `controls`) |
-| `drags.lua` | DragFloat, DragInt, DragFloatRow, DragIntRow, TimeDrag |
-| `layout.lua` | Row, MultiRow, Column, BeginFillChild, EndFillChild |
-| `panels.lua` | PanelGroup, Panel |
-| `scrubber.lua` | Scrubber, FormatScrubTime |
-| `graph.lua` | Graph |
-| `track.lua` | The x geometry Scrubber and Graph share (internal, not on `controls`) |
+| `drags.lua` | SliderFloat, SliderInt, SliderDisabled, TimeSlider, DragFloat, DragInt, DragFloatRow, DragIntRow, TimeDrag |
+| `layout.lua` | Row, MultiRow, Column, BeginFillChild, EndFillChild, PanelGroup, Panel |
+| `graph.lua` | Scrubber, FormatScrubTime, Graph |
 | `bind.lua` | bind/unbind and the bound methods |
 
 `modules/controls.lua` gathers them into the one `controls` table.
