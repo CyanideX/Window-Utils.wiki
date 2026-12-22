@@ -83,7 +83,7 @@ The current split fraction.
 
 ### `setSplitPct(id, pct)`
 
-Moves the bar. The value is clamped to the splitter's `minPct` and `maxPct`. Does nothing before the splitter's first draw.
+Moves the bar. The value is clamped to the splitter's `minPct` and `maxPct`, and a collapsed bar stops being collapsed. Call it before the first draw and the splitter starts there.
 
 ### `reset(id)`
 

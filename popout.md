@@ -57,7 +57,7 @@ Call it every frame where the docked content should go. Docked, it draws the con
 | opts.fitHeight | boolean | false | Floating window height follows the content |
 | opts.minSize | table\|nil | nil | Smallest floating window size `{width, height}` |
 | opts.maxSize | table\|nil | nil | Biggest floating window size `{width, height}` |
-| opts.flags | number\|nil | nil | Extra ImGui window flags for the floating window |
+| opts.flags | number\|nil | nil | Extra ImGui window flags for the floating window. `NoTitleBar` and `NoScrollbar` are always on, passing them again is fine |
 | opts.icon | string\|nil | nil | Glyph for the placeholder's dock button (panel style only) |
 | opts.bg | table\|false\|nil | nil | Background: nil for the style's default, false for none, a table for your own RGBA |
 | opts.placeholder | function\|nil | nil | Drawn in the placeholder while the panel floats |

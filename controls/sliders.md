@@ -68,11 +68,9 @@ A time-of-day slider. The value is seconds since midnight (0-86399), shown as "h
 
 **Returns:** `number, boolean` - new value in seconds, whether it changed
 
-Typing takes `"1:45 PM"`, `"1:45pm"`, `"13:45"`, `"1345"`, `"945"` and `"9:45"`. Raw seconds don't work: three or more digits are read as HHMM, so `"43200"` is hour 432 and gets rejected. Anything it can't read leaves the value alone.
+Typing takes `"1:45 PM"`, `"1:45pm"`, `"1:45p"`, `"13:45"`, `"1345"`, `"945"` and `"9:45"`. Raw seconds don't work: three or more digits are read as HHMM, so `"43200"` is hour 432 and gets rejected. Anything it can't read leaves the value alone.
 
-A one-letter suffix like `"1:45p"` is accepted, but the PM isn't applied and it lands on 1:45 AM. Type the full `"pm"`.
-
-Enter commits. Escape or clicking away cancels.
+Double-click is the only way in, Ctrl+click does nothing here. Enter commits. Escape or clicking away cancels.
 
 ```lua
 settings.timeOfDay = c.TimeSlider(

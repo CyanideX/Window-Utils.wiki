@@ -35,7 +35,7 @@ if changed then pb:SeekTime(t) end
 | samples | number[]\|nil | - | The curve's values, spread evenly from 0 to `opts.max`. 100 to 200 is plenty. nil draws an empty graph |
 | opts.max | number | 1 | Length of the x axis, in the same unit as the Scrubber's `max` |
 | opts.yMin | number | 0 | Value at the bottom of the graph |
-| opts.yMax | number\|nil | highest value x 1.12 | Value at the top. The default looks at `samples` and `reference`. Pass one to keep the scale still while the curve changes, and to skip that scan |
+| opts.yMax | number\|nil | highest value plus 12% | Value at the top. The default leaves 12% of the range above `yMin` free over the curve. It looks at `samples` and `reference`. Pass one to keep the scale still while the curve changes, and to skip that scan |
 | opts.markers | number[]\|nil | nil | Positions along x, in order. Ones between 0 and `max` draw as faint lines. Band `i` lies between markers `i` and `i + 1` |
 | opts.labels | string[]\|nil | nil | Text under marker `i`, in a strip below the graph |
 | opts.selectedMarker | integer\|nil | nil | Draws that marker's line in green, lights the bands either side of it and its label |

@@ -108,11 +108,11 @@ Pass these to `splitter.toggle()`:
 | side | string | "left" | `"left"`, `"right"`, `"top"` or `"bottom"` |
 | normalConstraintPct | number\|nil | nil | Max window size without the panel, as a % of the display |
 
-`windowName` is required because expand files its panels by window. Leave it out and you get `expand.init: '<id>' requires opts.windowName` in the log and expand mode does nothing.
+`windowName` is required because expand files its panels by window. Leave it out and you get `expand.init: '<id>' requires opts.windowName` in the log (once per id) and expand mode does nothing.
 
-`size`, `sizeMode` and `normalConstraintPct` can change at runtime. Switching `sizeMode` throws away any drag or measured size and resizes the window once to settle. `side` is fixed for expand from the first call: the toggle redraws on a new side, but the window resize and anchoring keep using the old one. `windowName` can change too, but expand logs a warning, since it usually means two mods picked the same panel id. See [toggle](toggle) for the rest of the toggle options.
+`size`, `side`, `sizeMode` and `normalConstraintPct` can change at runtime. Switching `sizeMode` throws away any drag or measured size and resizes the window once to settle. A new `side` moves the panel, and the window hands the space back on one axis and grows on the other if it has to. `windowName` can change too, but expand logs a warning, since it usually means two mods picked the same panel id. See [toggle](toggle) for the rest of the toggle options.
 
-With the toggle's `persist` option set, the panel's size is saved with its open state and comes back next session.
+With the toggle's `persist` option set, the open state is saved, and in flex and auto mode the panel's size with it. A fixed panel is always `size`, so changing it in an update works for everyone.
 
 ## Constraint Sizing
 
@@ -160,13 +160,13 @@ Registers a panel, or updates it. Safe to call every frame, and `splitter.toggle
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | windowName | string | - | Same name you pass to `Begin()`. Required |
-| side | string | "right" | `"left"`, `"right"`, `"top"` or `"bottom"`. First call only |
+| side | string | "right" | `"left"`, `"right"`, `"top"` or `"bottom"` |
 | size | number | 200 | Panel size in pixels |
 | sizeMode | string | "fixed" | `"fixed"`, `"flex"` or `"auto"` |
 | normalConstraintPct | number\|nil | nil | Max window size without the panel, as a % of the display |
-| restoredDragSize | number\|nil | nil | Starting drag size. The toggle passes in the saved one. First call only |
+| restoredDragSize | number\|nil | nil | Starting drag size, ignored in fixed mode. The toggle passes in the saved one. First call only |
 
-A missing or empty `windowName` logs `expand.init: '<id>' requires opts.windowName` and returns without registering anything. On later calls `size` and `sizeMode` are refreshed, and `normalConstraintPct` when you pass one. A different `windowName` moves the panel to that window and logs a one-time warning.
+A missing or empty `windowName` logs `expand.init: '<id>' requires opts.windowName` once and returns without registering anything. On later calls `size`, `side` and `sizeMode` are refreshed, and `normalConstraintPct` when you pass one. A different `windowName` moves the panel to that window and logs a one-time warning.
 
 #### `onToggle(id, isOpen)`
 
@@ -198,7 +198,8 @@ The content room without the panel, as cached by `cacheBase`.
 The size the panel should be when fully open, rounded up to whole grid cells when the window snaps to the grid.
 
 - Auto mode: the measured size the window was last resized for. It runs a frame behind `setMeasuredSize` on purpose, otherwise the panel jitters. Before the first resize it's the raw measurement.
-- Fixed and flex: the drag size if there is one (a flex drag, or a size restored from a save), otherwise the configured size.
+- Flex: the size the user dragged it to (this session or a saved one), otherwise the configured size.
+- Fixed: the configured size.
 
 **Returns:** `number|nil`. Nil for an unknown id, or in auto mode before anything was measured.
 
@@ -284,7 +285,7 @@ To open or close a panel from code, call `splitter.setToggle(id, open)`. That fl
 
 #### `destroy(id)`
 
-Drops the panel's state and takes it off its window. When the last panel on a window goes, the window's stored base size goes too. `splitter.destroy(id)` doesn't call this, so call both for a dynamic expand toggle.
+Drops the panel's state and takes it off its window. When the last panel on a window goes, the window's stored base size goes too. `splitter.destroy(id)` calls this for you.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|

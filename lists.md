@@ -31,7 +31,7 @@ Keep `state` around between frames. It's where the list keeps hover, drag and he
 
 **Returns:** nothing. You get results through `state` and the `onReorder`, `onActiveChange` and `onSelect` callbacks.
 
-If `renderer` or `state` is nil it prints a warning to the CET console and draws nothing.
+If `renderer` or `state` is nil it prints a warning to the CET console, once per list id, and draws nothing.
 
 ### opts Table
 
@@ -65,7 +65,7 @@ If `renderer` or `state` is nil it prints a warning to the CET console and draws
 
 **`bg` default:** in `"fill"` mode, nil gives the standard panel background and `false` gives none. With a fixed height there's no default, so nil and `false` are both transparent. Pass a colour if you want the same look in both.
 
-**`itemHeight` doesn't mix with `reorderable` or `between`.** The clipper only lays out the rows in view and assumes they're all `itemHeight` tall. Reorder needs a rect for every row, and gaps break the fixed height. With either one set, `itemHeight` is ignored and a message goes to the CET console. Use `virtualize` instead, it works with both.
+**`itemHeight` doesn't mix with `reorderable` or `between`.** The clipper only lays out the rows in view and assumes they're all `itemHeight` tall. Reorder needs a rect for every row, and gaps break the fixed height. With either one set, `itemHeight` is ignored and a message goes to the CET console once. Use `virtualize` instead, it works with both.
 
 ### Selectable rows
 
@@ -170,6 +170,8 @@ function renderer(item, index, state)
     -- item: the value from items, index: 1-based, state: your state table
 end
 ```
+
+A row can remove itself from `items` in its renderer. The row after it is skipped for that frame.
 
 The list wraps each call in `PushID(index)` and a group, so you don't need your own IDs per row. On a `reorderable` list the grip is drawn before your callback, on the same line.
 

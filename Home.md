@@ -17,6 +17,7 @@ ImGui window management for Cyber Engine Tweaks mods: grid snapping, snap animat
 - **Per-Window Configuration** - Different grid, animation or easing settings for one window
 - **Tutorial System** - Step-by-step tutorials with a spotlight and saved progress
 - **Override All Windows** - Grid snap every CET window, not just your own. WindowUtilsNative reads them straight from ImGui, so nothing flickers ([guide](guide#override-all-windows))
+- **CET Overrides** - Turn docking off, hide or restyle CET's top bar, and close the overlay with Escape ([guide](guide#cet-settings))
 - **WindowUtilsNative** - A small RED4ext plugin that ships with WindowUtils: the window list, a microsecond clock, game frame times and memory ([native](native))
 
 ## Installation
@@ -196,6 +197,7 @@ The [guide](guide#manual-update) covers why the order matters.
 | `wu.Profiler` | Frame costs per window and scope, counters, the Performance window | [profiler](profiler) |
 | `wu.Native` | WindowUtilsNative's clock, game frame times and memory | [native](native) |
 | `wu.Windows` | Every CET window WindowUtils can see, and shared hide, lock and place | [windows](windows) |
+| `wu.CET` | Open and close CET's own windows, and its top bar | [cet](cet) |
 
 ### Other Exports
 

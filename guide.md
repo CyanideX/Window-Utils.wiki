@@ -389,7 +389,7 @@ local defaults = api.GetDefaults()  -- read-only defaults
 print(defaults.gridUnits)
 ```
 
-`api.Get()` hands you the live table. Writes take effect right away, but call `api.Save()` to keep them. Don't hold on to it across `api.Reset()`, which swaps in a fresh table.
+`api.Get()` hands you the live table. Writes take effect right away, but call `api.Save()` to keep them. It stays the same table for the whole session.
 
 `api.GetDefaults()` is frozen, so writing to it throws an error. Use it to compare against defaults or to reset a value.
 
@@ -506,6 +506,20 @@ The [Performance window](profiler#system) shows how many windows Override All ma
 
 
 
+## CET Settings
+
+Under Global, the CET section changes a few things about CET itself. All of it needs WindowUtilsNative's live reader, and greys out without it.
+
+- **Docking**: leave CET's docking on, only dock while Shift is held, or turn it off. Off also splits up windows that are already docked.
+- **Top Bar**: show CET's bar, hide it until the mouse is at the top edge, or hide it for good. CET 1.39 and newer only.
+- **Themed Top Bar**: swaps CET's bar for a WindowUtils one with the same buttons. It follows the Top Bar setting, and with grid snapping on it's sized to whole grid cells.
+- **Escape Closes CET**: Escape closes the overlay, unless it's busy cancelling a text field, a popup or a key bind. It presses the overlay key, so mods that use Escape in their own windows will see CET close as well.
+
+From code, set them with `wu.API.Set` or use [`wu.CET`](cet).
+
+
+
+
 ## Per-Window Configuration
 
 ```lua
@@ -560,6 +574,10 @@ Every key `api.Get()` and `api.Set()` work with.
 | `tooltipMaxWidthPct` | number | 15 | Tooltip max width, percent of the display width |
 | `debugOutput` | boolean | false | Print debug messages to the console |
 | `overrideAllWindows` | boolean | false | Grid snap every CET window, see [Override All Windows](#override-all-windows) |
+| `docking` | number | 0 | CET's docking: 0 on, 1 only while Shift is held, 2 off, see [CET Settings](#cet-settings) |
+| `menuBar` | number | 0 | CET's top bar: 0 shown, 1 auto-hide, 2 hidden |
+| `themedTopBar` | boolean | false | Use WindowUtils' bar in place of CET's |
+| `escapeClosesCet` | boolean | false | Escape closes the overlay |
 | `showGuiWindow` | boolean | true | Show the WindowUtils settings window |
 | `windowBrowserOpen` | boolean | false | Window Browser is open |
 | `iconBrowserOpen` | boolean | false | Icon Browser is open |
@@ -632,6 +650,7 @@ Each module has its own page here with the full API and examples.
 | [tooltips](tooltips) | Hover tooltips with styles, keybind hints and multi-line text |
 | [utils](utils) | Small helpers the other modules share |
 | [windows](windows) | Every CET window WindowUtils can see, and shared hide, lock and place |
+| [cet](cet) | Open and close CET's own windows, and its top bar |
 
 
 

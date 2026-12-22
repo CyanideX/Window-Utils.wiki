@@ -248,19 +248,33 @@ Drop a state from the registry, for search states you made on the fly. A referen
 
 ### Search State Methods
 
-`setQuery`, `clear`, `getQuery`, `isEmpty`, `matches`, `categoryHasMatch`, `beginDim`, `endDim`.
+`setQuery`, `clear`, `getQuery`, `isEmpty`, `matches`, `matchesText`, `categoryHasMatch`, `beginDim`, `endDim`.
 
 ### `state:matches(key, terms)`
 
 True if every query word is in `terms` (a space-separated string), ignoring case. Also true when the query is empty or `terms` is nil or `""`.
 
-Results are cached by `key` until the query changes. The cache doesn't look at `terms`, so calling it with the same key and different terms gives you the first answer. Use one key per searchable thing.
+The last result for each `key` is cached until the query or its `terms` change. Use one key per searchable thing, or two of them sharing a key redo the match every time.
+
+### `state:matchesText(text)`
+
+True if every query word is in `text`, ignoring case, or the query is empty. Same rule as `matches`, but there's no key and nothing is cached. Good for filtering a long list: run it when the query changes and keep the result, rather than every frame.
+
+```lua
+if searchState:getQuery() ~= lastQuery then
+    lastQuery = searchState:getQuery()
+    shown = {}
+    for _, item in ipairs(items) do
+        if searchState:matchesText(item.name) then shown[#shown + 1] = item end
+    end
+end
+```
 
 ### `state:categoryHasMatch(category, defs, includeTooltips?)`
 
 True if any def in `category`, or under it (`category.something`), matches. Also true when the query is empty or `defs` is nil.
 
-Each def is searched as its `label` plus `searchTerms`, plus `tooltip` when `includeTooltips` is true or the def has no label. Cached per category until the query changes.
+Each def is searched as its `label` plus `searchTerms`, plus `tooltip` when `includeTooltips` is true or the def has no label. Cached per category until the query changes, separately with and without tooltips.
 
 ### `state:isEmpty()`
 

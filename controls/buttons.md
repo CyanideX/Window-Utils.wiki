@@ -201,7 +201,7 @@ A row of buttons that splits the width between them. Icon-only buttons take what
 | Icon-only | `icon` that resolves, no `label`, no `weight` | `color`, `hoverIcon`, `hoverColor`, `height` |
 | Plain | anything else | `color`, `height`, `truncatedTooltip`. The label is cut to fit |
 
-Setting `type` skips that guess. `"label"` draws the text in the `"label"` style (or `style`) and ignores clicks. `"progress"` draws only the progress bar, and nothing at all while its source isn't held. An unknown `type` logs once and falls back to the guess.
+Setting `type` skips that guess. `"label"` draws the text in the `"label"` style (or `style`) and ignores clicks. `"progress"` draws only the progress bar, and nothing at all while its source isn't held, tooltip included. `"hold"` with `disabled = true` draws a plain greyed-out button and never fires. An unknown `type` logs once and falls back to the guess.
 
 ```lua
 -- Star toggle and a name button

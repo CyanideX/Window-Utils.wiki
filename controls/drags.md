@@ -104,7 +104,7 @@ With no `speed` anywhere, a drag moves at `(max-min)/200`. If either end is open
 | value | number | 0 | Current value. Ignored in delta mode |
 | min | number\|nil | opts.min | Minimum. With neither set, no limit |
 | max | number\|nil | opts.max | Maximum. With neither set, no limit |
-| color | table\|nil | nil | Base colour `{r,g,b,a}`, see [Color theming](#color-theming) |
+| color | string\|table\|nil | nil | Base colour: a `styles.colors` name or `{r,g,b,a}`, see [Color theming](#color-theming) |
 | format | string\|nil | "%.2f" | Display format. `"%d"` for `type = "int"` and in `DragIntRow` |
 | label | string\|nil | nil | Shown instead of the value until you hover, drag or hold Ctrl |
 | tooltip | string\|nil | nil | Hover tooltip |
@@ -113,7 +113,7 @@ With no `speed` anywhere, a drag moves at `(max-min)/200`. If either end is open
 | key | any\|nil | nil | Handed back to `onChange`/`onReset`. Bound rows set it to the data key |
 | width | number\|nil | nil | Fixed width in pixels |
 | widthPercent | number\|nil | nil | Width as a percentage of the screen width (5 is 5%) |
-| widthFrom | string\|nil | nil | Width of a `groupId` measured last frame |
+| widthFrom | string\|nil | nil | Width of a `groupId`, from the last time it drew. Skipped until that group has drawn once |
 | fitText | string\|nil | nil | Width of this sample text plus padding, like `"0:00.0"`. Lines a column up across rows whatever each row shows |
 | fitLabel | boolean\|nil | nil | Width of `label` plus padding. Ignored without a `label` |
 | weight | number\|nil | 1 | Share of the width left over. Ignored when any width field above is set |
@@ -124,7 +124,7 @@ With no `speed` anywhere, a drag moves at `(max-min)/200`. If either end is open
 | progressFrom | string\|nil | nil | Turns into a progress bar while that hold button is held |
 | progressStyle | string\|nil | "danger" | Style for that bar |
 | mode | string\|nil | nil | `"delta"` for just this one |
-| elementId | string\|nil | nil | Tutorial/bounds target ID. Only reported while bounds reporting is on |
+| elementId | string\|nil | nil | Tutorial/bounds target ID |
 
 The first width field that's set wins, in this order: `width`, `widthFrom`, `widthPercent`, `fitText`, `fitLabel`, then `weight`.
 
@@ -149,7 +149,7 @@ Neighbouring elements with the same `progressFrom` merge into one bar across the
 | progressStyle | string\|nil | "danger" | Style for that bar |
 | width | number\|nil | auto | Fixed width. By default it fits the icon or label |
 | widthPercent | number\|nil | nil | Width as a percentage of the screen width |
-| widthFrom | string\|nil | nil | Width of a `groupId` measured last frame |
+| widthFrom | string\|nil | nil | Width of a `groupId`, from the last time it drew. Skipped until that group has drawn once |
 | fitText | string\|nil | nil | Width of this sample text plus padding |
 | fitLabel | boolean\|nil | nil | Width of `label` plus padding |
 | color | string\|table\|nil | nil | Text colour: a `styles.colors` name (`"greyText"`, `"green"`) or `{r,g,b,a}`. Plain buttons only, not hold or disabled ones |
@@ -157,7 +157,7 @@ Neighbouring elements with the same `progressFrom` merge into one bar across the
 | groupId | string\|nil | nil | Adds this element's width to a group |
 | disabled | boolean\|string\|nil | nil | Disables it. Falls back to `opts.disabled` |
 | id | string\|nil | nil | Hold button ID |
-| elementId | string\|nil | nil | Tutorial/bounds target ID. Only reported while bounds reporting is on |
+| elementId | string\|nil | nil | Tutorial/bounds target ID |
 
 A disabled button is still drawn as a button in the faded style, so it lights up on hover, but `onClick` is never called.
 
@@ -172,14 +172,14 @@ A disabled button is still drawn as a button in the faded style, so it lights up
 | onChange | function\|nil | nil | `(newSeconds, key)`. Used instead of `opts.onChange` |
 | onRelease | function\|nil | nil | `(seconds)`. Needs `opts.state`. Fires once when a drag ends, and once when a double-click edit is committed or left |
 | key | any\|nil | nil | Handed back to `onChange` |
-| color | table\|nil | nil | Base colour `{r,g,b,a}`, same as a drag |
+| color | string\|table\|nil | nil | Base colour, same as a drag |
 | disabled | boolean\|string\|nil | nil | Falls back to `opts.disabled` |
 | weight | number\|nil | 1 | Share of the width left over |
 | width | number\|nil | nil | Fixed width in pixels |
 | widthPercent | number\|nil | nil | Width as a percentage of the screen width |
-| widthFrom | string\|nil | nil | Width of a `groupId` measured last frame |
+| widthFrom | string\|nil | nil | Width of a `groupId`, from the last time it drew. Skipped until that group has drawn once |
 | groupId | string\|nil | nil | Adds this element's width to a group |
-| elementId | string\|nil | nil | Tutorial/bounds target ID. Only reported while bounds reporting is on |
+| elementId | string\|nil | nil | Tutorial/bounds target ID |
 
 Shows "h:MM AM/PM". Dragging moves it a minute at a time and wraps round midnight. Double-click to type a time, same formats as [TimeDrag](#timedragicon-id-value-opts). `format`, `label`, `min`, `max`, `speed` and `mode` don't apply.
 
@@ -229,7 +229,7 @@ For a row drawn every frame, like a list row, pass `opts.state`. The row then al
 
 ### Color theming
 
-A drag's `color` sets its border, and its hover and active backgrounds, all from one `{r,g,b,a}`. The resting background is the same faded blue for every colour. Drags without a `color` get the standard outlined style.
+A drag's `color` sets its border, and its hover and active backgrounds, all from one `{r,g,b,a}` or `styles.colors` name. The resting background is the same faded blue for every colour. Drags without a `color` get the standard outlined style.
 
 ### Disabled styles
 
@@ -320,7 +320,7 @@ A time-of-day drag on its own. The value is seconds since midnight (0-86399), sh
 
 **Returns:** `number, boolean` - new value in seconds, whether it changed
 
-Typing takes `"1:45 PM"`, `"1:45pm"`, `"13:45"`, `"1345"`, `"945"` and `"9:45"`. Enter commits, Escape or clicking away cancels. Raw seconds don't work: three or more digits are read as HHMM, so `"43200"` is hour 432 and gets rejected. A one-letter suffix like `"1:45p"` is accepted but lands on 1:45 AM, so type the full `"pm"`.
+Typing takes `"1:45 PM"`, `"1:45pm"`, `"1:45p"`, `"13:45"`, `"1345"`, `"945"` and `"9:45"`. Enter commits, Escape or clicking away cancels. Raw seconds don't work: three or more digits are read as HHMM, so `"43200"` is hour 432 and gets rejected. Double-click is the only way in, Ctrl+click does nothing here.
 
 `TimeDrag` and `type = "time"` row elements share one table for the typing state, keyed by ImGui ID, so keep their IDs apart. `TimeSlider` has its own.
 
@@ -347,7 +347,7 @@ Any `{r,g,b,a}` table works wherever a colour goes.
 
 ### `styles.PushDragColor(color)` / `styles.PopDragColor()`
 
-Pushes the coloured drag style: faded blue background, `color` for the border and the hover and active backgrounds. Returns `false` and pushes nothing unless `color` is a table with exactly four entries, so `{r,g,b}` doesn't work. Only call `PopDragColor` when it returned true.
+Pushes the coloured drag style: faded blue background, `color` for the border and the hover and active backgrounds. `color` is `{r,g,b,a}` (alpha defaults to 1) or a `styles.colors` name. Anything else pushes nothing and returns `false`. Only call `PopDragColor` when it returned true.
 
 ### `styles.PushDragDisabled()` / `styles.PopDragDisabled()`
 

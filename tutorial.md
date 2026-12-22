@@ -176,6 +176,8 @@ The same target twice in one tutorial is allowed. Registering an id that already
 
 A step with no `target` has no spotlight and no cutout in the dim. Its popup sits in the middle of the last window a target was found in, or the middle of the screen if there wasn't one yet. Good for a bit of context between steps.
 
+The popup goes to the right of the target, else below, left or above, wherever it fits. If it fits nowhere, it's kept on screen and can cover part of the target. While a [modal](modal) is up, the popup and spotlight wait for it to close.
+
 If a step's target hasn't shown up after 30 frames, a warning goes to the CET console (with Debug Output on). That's usually a typo in the `elementId`, or the control's on a tab or in a window that isn't open.
 
 ### Welcome Step
@@ -276,6 +278,7 @@ tutorial.isGroupEnabled("my_mod")          -- false
 ```
 
 How groups behave:
+- Group ids ignore case everywhere, so `"MyMod"` and the `"mymod"` that `forMod` makes are the same group
 - `tutorial.start()` returns false for a tutorial in a turned-off group
 - Automatic triggers skip them too
 - Turning a group off doesn't touch completion
@@ -288,18 +291,12 @@ How groups behave:
 A step can carry a `category` to flip your sidebar or nav to the right page. Register a callback that does the switch:
 
 ```lua
--- Fallback for every group
-tutorial.setCategoryCallback(function(category)
-    ui.selectedSection = category
-end)
-
--- Or just for one group
 tutorial.setCategoryCallback(function(category)
     myUi.selectedSection = category
-end, "mymod")
+end, "MyMod")
 ```
 
-With a `groupId` it's that group's callback, without one it's the fallback. A tutorial uses its group's callback if there is one, else the fallback.
+Always pass your group. Without one, the callback is the fallback for every mod's tutorials that don't have their own, so another mod's tutorial would switch your pages. There's only one fallback, and the last mod to set it wins.
 
 The category for a step is `step.category or definition.category`. Nothing fires when that's nil, or when it's the same as the last one fired. That memory is cleared when a tutorial starts or ends, so running a tutorial again fires its first category again.
 
@@ -351,6 +348,8 @@ tutorial.register({
     steps = { ... },
 })
 ```
+
+An error in it is caught and printed to the CET console, and the tutorial carries on.
 
 It gets the step table and its 1-based index. Extra fields you put on a step are passed through untouched, so you can stash your own data there. It doesn't run for the welcome step.
 
@@ -469,7 +468,7 @@ A running tutorial checks the same thing every frame. If the group's windows get
 
 `stop` only acts on the tutorial you name, and does nothing if it's already fading out. It marks the tutorial completed even if the player didn't finish it.
 
-`goToStep` does nothing unless that tutorial is the one running. An index out of range is pulled back to `0..#steps` with a welcome step, or `1..#steps` without.
+`goToStep` does nothing unless that tutorial is the one running, and not already fading out. An index out of range is pulled back to `0..#steps` with a welcome step, or `1..#steps` without.
 
 ### Queries
 
@@ -491,8 +490,6 @@ A running tutorial checks the same thing every frame. If the group's windows get
 | `resetGroup(groupId)` | - | Clear completed and triggers for every tutorial in a group |
 | `resetAll()` | - | Clear completed and triggers for everything |
 
-`resetGroup` lowercases the id, to match the ids `forMod` makes.
-
 ### Groups
 
 | Function | Returns | Description |
@@ -500,7 +497,7 @@ A running tutorial checks the same thing every frame. If the group's windows get
 | `registerGroup(groupId, opts?)` | `boolean` | Register a group (`opts.enabled`, default true) |
 | `isGroupEnabled(groupId)` | `boolean` | True for groups nobody registered |
 | `setGroupEnabled(groupId, enabled)` | - | Turn it on or off (saved) |
-| `getGroups()` | `table` | Group id to on/off. A fresh table, fine to keep |
+| `getGroups()` | `table` | Group id (lowercase) to on/off. A fresh table, fine to keep |
 
 ### Callbacks
 

@@ -52,9 +52,11 @@ How the progress shows:
 
 After a hold completes, it won't start again until the mouse is released, so holding on doesn't fire it twice.
 
+If the button stops being drawn or gets disabled mid-hold (the overlay closed, the tab changed), the hold is dropped. Nothing fires and it doesn't count as a click.
+
 While a `"replace"` button is held, its `elementId` isn't reported, because the bar is drawn instead of the button.
 
-ButtonRow, ButtonBlock and [Modal](modal) pass a `warningMessage` into the opts. HoldButton doesn't read it, so it does nothing. Use `tooltip` to warn people before they commit.
+A `warningMessage` on a button does nothing. Use `tooltip` to warn people before they commit.
 
 ## `ActionButton(id, label, opts?)`
 
@@ -75,7 +77,7 @@ A main button with a hold-to-confirm icon on its right. While the icon is held, 
 | opts.width | number\|nil | available | Total width, icon included |
 | opts.elementId | string\|nil | nil | Tutorial/bounds target ID. With `onSecondary` set it marks the icon, not the whole control |
 
-**Returns:** `table` - `{ primaryClicked, secondaryTriggered }`, a new table every call
+**Returns:** `table` - `{ primaryClicked, secondaryTriggered }`. The next call with the same `id` refills this table, so read it right away and copy anything you want to keep
 
 The icon is a HoldButton with the ID `id .. "_secondary"`. Pass that to `getHoldProgress` or `resetHoldState`.
 

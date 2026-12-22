@@ -73,7 +73,7 @@ The same list, but it asks the plugin to look at `layout.ini` right now instead 
 
 ### `Windows.IsActive(name)`
 
-Whether the window's mod is drawing it right now. This needs WindowUtilsNative's live reader. Without it there's no way to tell.
+Whether the window's mod is drawing it right now, docked windows included. This needs WindowUtilsNative's live reader. Without it there's no way to tell.
 
 **Returns:** `boolean|nil` - true or false with the reader, nil without it
 
@@ -122,6 +122,7 @@ Things to know:
 - WindowUtils forgets all of this when the game closes. Save your own choices and hide again next session.
 - Windows WindowUtils manages (drawn with `wu.Begin` or run through `wu.Update`) get moved on their own next frame instead of by name.
 - [Override All Windows](guide#override-all-windows) leaves hidden and locked windows alone.
+- A window docked into another one can't be moved by itself. Anything you ask for waits until the player pulls it out, and locks don't fight the dock.
 - A `rect` is `{ x, y, w, h, collapsed }`. Leave out any part you don't want changed.
 
 ### `Windows.Hide(name, owner, rect)`
@@ -152,7 +153,7 @@ Drops your hide. When the last owner shows it, it goes back to `rect`, or where 
 
 ### `Windows.Lock(name, owner, rect)`
 
-Keeps the window at `rect`. It can still be dragged, and it snaps back when you let go of the mouse. `w` and `h` are optional. If several owners lock it, the most recent `Lock` wins. Hidden windows aren't held, and locks are only checked while the overlay is open.
+Keeps the window at `rect`. It can still be dragged, and it snaps back when you let go of the mouse. `w` and `h` are optional. If several owners lock it, the most recent `Lock` wins. Hidden windows aren't held, and locks are only checked while the overlay is open. If the window's own limits won't allow the size, it only gets the position.
 
 **Returns:** `boolean` - false for a bad name, owner or rect (it needs at least `x` and `y`)
 

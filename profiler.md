@@ -128,7 +128,7 @@ Opens or closes the Performance window. Recording starts when it opens and stops
 
 ### `Profiler.Start(opts?)` / `Profiler.Stop()` / `Profiler.Reset()` / `Profiler.IsRecording()`
 
-Recording without the window, for a test or a console command. `opts = { memory = true, closed = true }` counts memory and records frames with the overlay closed instead of open. Start always begins from zero.
+Recording without the window, for a test or a console command. `opts = { memory = true, closed = true }` counts memory and records frames with the overlay closed instead of open. Start always begins from zero, and recording kicks in on the next frame.
 
 Opening or closing the Performance window restarts or stops recording with the window's own options, so don't mix the two.
 
@@ -147,7 +147,7 @@ Opening or closing the Performance window restarts or stops recording with the w
 | `Profiler.Counters()` | `{ { label, count }, ... }` in the order they first counted |
 | `Profiler.Report()` | Everything as text, what Copy Report copies |
 
-A `"Title###id"` window is one row, keyed by `"###id"` and shown by the first title it had, so a title with a live counter in it doesn't make a new row every frame.
+A `"Title###id"` window is one row, keyed by `"###id"` and shown by the first title it had, so a title with a live counter in it doesn't make a new row every frame. A window with no title, like `"##bar"`, shows by its id.
 
 ## Cost
 

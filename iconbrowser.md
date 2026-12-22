@@ -18,9 +18,9 @@ end)
 
 ## How It Works
 
-1. When WindowUtils loads, every `IconGlyphs` key is indexed and given a category by its name prefix. If `IconGlyphs` isn't there yet, the next `draw()` or category query tries again.
-2. Longer prefixes win, so "AccountMultiple" beats "Account".
-3. Anything no prefix matches goes in "Other".
+1. The first `draw()` or category query indexes every `IconGlyphs` key and gives it a category by the words its name starts with. Until something asks, it costs nothing. If `IconGlyphs` isn't there yet, the next call tries again.
+2. The longest match wins, so "AccountCash" is under Account, and only whole words count, so "Card" doesn't match "Car".
+3. Anything that doesn't match goes in "Other".
 4. Only the grid rows in view are drawn, so the full icon set scrolls fine.
 5. Each browser keeps its own search, category and selection by `id`, so you can have several.
 
@@ -124,7 +124,7 @@ With `showPreview = true`, a panel under the grid shows the selected icon big, w
 
 ### Search and Filtering
 
-The search box matches icon names and categories, ignoring case. The whole query is one substring, spaces included, so "arrow left" only matches something that has exactly "arrow left" in it. The dropdown narrows to one category, with "All" first. Both work together.
+The search box matches icon names and categories, ignoring case. Every word has to be in one or the other, in any order, so "arrow left" finds "ArrowLeft" and "ArrowTopLeft". A new search or category starts the grid at the top. The dropdown narrows to one category, with "All" first. Both work together.
 
 Hover an icon to see its name and category.
 
@@ -176,6 +176,6 @@ Drops everything stored for a browser, its search state included. For browsers y
 
 ## Categories
 
-58 categories by name prefix, plus Other for the rest:
+58 categories by the start of the name, plus Other for the rest:
 
 Account / User, Agriculture, Alert / Error, Alpha / Numeric, Animal, Arrange, Arrow, Audio, Automotive, Banking, Battery, Brand / Logo, Cellphone / Phone, Cloud, Clothing, Color, Currency, Database, Date / Time, Developer / Languages, Device / Tech, Drawing / Art, Edit / Modify, Emoji, Files / Folders, Food / Drink, Form, Gaming / RPG, Geographic Information System, Hardware / Tools, Health / Beauty, Holiday, Home Automation, Lock, Math, Medical / Hospital, Music, Nature, Navigation, Notification, People / Family, Photography, Places, Printer, Religion, Science, Settings, Shape, Shopping, Social Media, Sport, Text / Content / Format, Tooltip, Transportation, Vector, Video / Movie, View, Weather.

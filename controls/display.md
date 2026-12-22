@@ -39,7 +39,7 @@ Styled progress bar.
 
 Colour table: `{ fill = {r,g,b,a}, frameBg = {r,g,b,a}, border = {r,g,b,a}, borderSize = 2.0 }`
 
-`frameBg` and `border` are required. They're read without a nil check, so leaving one out errors. `fill` and `borderSize` are optional: `borderSize` defaults to 2.0, and no `fill` keeps the current PlotHistogram colour.
+Every field is optional. `frameBg` and `border` fall back to the standard outlined look, `borderSize` to 2.0, and no `fill` keeps the current PlotHistogram colour.
 
 ## `ColorEdit4(icon, id, color, opts?)`
 
@@ -52,7 +52,7 @@ Colour picker with an icon in front and right-click reset.
 | color | table | - | `{r,g,b,a}`, 0-1 |
 | opts.label | string\|nil | nil | Text between the icon and the picker |
 | opts.default | table\|nil | nil | Colour for right-click reset |
-| opts.tooltip | string\|nil | nil | Tooltip on the icon. Needs an icon |
+| opts.tooltip | string\|nil | nil | Tooltip on the icon, or on the picker when there's no icon |
 | opts.elementId | string\|nil | nil | Tutorial/bounds target ID |
 
 **Returns:** `table, boolean`, the new `{r,g,b,a}` and whether it changed

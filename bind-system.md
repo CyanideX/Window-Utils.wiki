@@ -72,7 +72,7 @@ These fill in what the control call leaves out. Anything you pass in the call's 
 | `onChange` | function | `onChange(newValue, key)`, after `onSave`. Not used by `SwatchGrid` or the drag rows. |
 | `alwaysShowTooltip` | boolean | Shows the tooltip even when `showTooltips` has turned tooltips off. |
 
-`percent` reads the stored value, not the transformed one, and needs min and max to be numbers.
+`percent` goes by the shown value, after any `transform`, and needs min and max to be numbers.
 
 ### Categories
 
@@ -342,6 +342,8 @@ c:DragFloatRow(IconGlyphs.ArrowAll, {"posX", "posY", "posZ"}, -1000, 1000, {
 
 **Delta mode:** with `opts.mode = "delta"`, each drag sits at 0 and reports how far it moved. Bind doesn't write those to `data` and doesn't call `onSave`, so apply them yourself. `opts.onChange(values, keys)` gets every drag's delta for the frame (0 for the ones that didn't move), or put `onChange(delta, key)` on each drag in `drags`. Right-click still sets `data[key]` back to `defaults[key]` and calls `onSave`, without calling `onChange`.
 
+`mode = "delta"` on a single entry in `drags` does the same for just that drag. The others still write to `data` as usual.
+
 **Returns:** `values` (table of numbers), `anyChanged` (boolean)
 
 ---
@@ -515,11 +517,11 @@ c:SwatchGrid("accentHex", palette, { config = { sortMode = "hue" } })
 
 **opts fields:** `config` (a Swatch_Config table), `onChange`
 
-`onChange(entry, key)` gets the clicked colour entry.
+`onChange(entry, key)` gets the clicked colour entry. A right-click reset calls it too, with the entry that matches the default, or just `{ hex = default }` when none does.
 
 **Returns:** nothing. Read `data[key]` for the selection.
 
-The highlight is a plain string compare, so store hex strings the same way the entries write them. Right-click reset only happens when `data[key]` differs from the default, and it doesn't call `onChange`. No search dimming, no def fields.
+The highlight is a plain string compare, so store hex strings the same way the entries write them. Right-click reset only happens when `data[key]` differs from the default. No search dimming, no def fields.
 
 ---
 

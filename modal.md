@@ -71,6 +71,16 @@ if modal.isOpen("delete_confirm") then
 end
 ```
 
+### More than one at a time
+
+Only one modal shows at once. Opening another puts it on top, and the one under it comes back when the top one closes, so you can ask "are you sure?" from inside a modal. The same goes for modals from different mods.
+
+`isOpen` is true for the ones waiting underneath too. A running [tutorial](tutorial) also waits while a modal is up.
+
+### Errors in your code
+
+If `content` or a button callback throws, the error is caught and printed to the CET console once (`[WindowUtils] Modal '<id>' content error: ...`). The buttons still draw, so the player can close the modal.
+
 ## Convenience Functions
 
 These four write into the `opts` table you pass and then hand it to `open()`. `confirm`, `alert` and `info` overwrite `opts.buttons`, so any `buttons` you pass them are thrown away. `styled` only adds a Close button when you didn't pass `buttons`. Don't reuse an opts table if you need it unchanged afterwards.
@@ -145,11 +155,15 @@ modal.open("my_modal", {
 
 Closes a modal from code. Does nothing for an id that isn't open.
 
-It calls `ImGui.CloseCurrentPopup()`, which closes whatever popup is current right then. From a modal button's callback that's the modal, which is the normal case. Called while some other popup is current, like an open combo dropdown, it can close that instead.
+You can call it from anywhere: a button callback, `content`, or outside the modal. It never closes another mod's popup.
 
 ### `isOpen(id)`
 
-True while the modal is open, including the frame between `open()` and the popup first appearing.
+True while the modal is open, including the frame between `open()` and the popup first appearing, and while it waits under another one.
+
+### `isAnyOpen()`
+
+True while any modal is open, yours or another mod's.
 
 ## Options Reference
 
@@ -166,7 +180,7 @@ True while the modal is open, including the frame between `open()` and the popup
 | maxHeightPercent | number | 50 | Height cap as % of screen height |
 | paddingPercent | number | nil | Extra inner padding as % of screen width (sides) and height (top and bottom). Only used above 0 |
 | styled | boolean | false | Centered title and panel background |
-| panelBg | table | {0.65, 0.7, 1.0, 0.0225} | Panel RGBA, styled only |
+| panelBg | table | {0.65, 0.7, 1.0, 0.0225} | Panel RGBA behind the text, styled only |
 
 That's everything `open()` reads. The shortcuts also read `onConfirm`, `holdToConfirm` and `holdDuration` before calling it, and anything else is ignored.
 
@@ -197,7 +211,6 @@ Modal copies each entry into its own def before passing it to `ButtonRow`, and o
 | onHold | function | nil | Hold callback, makes it a HoldButton |
 | holdDuration | number | 2.0 | Hold time in seconds |
 | progressDisplay | string | "overlay" | Hold progress: "overlay", "replace" or "external" |
-| warningMessage | string | nil | Warning text the hold button shows while held |
 | closesModal | boolean | true | `false` keeps the modal open after the click or hold |
 | weight | number | nil | Relative width in the row |
 | disabled | boolean\|string | false | Truthy greys it out and blocks clicks. `"hard"` also wraps it in BeginDisabled |
@@ -207,8 +220,8 @@ Modal copies each entry into its own def before passing it to `ButtonRow`, and o
 Valid `style` values are the names `Styles.PushButton` takes: `"active"`, `"inactive"`, `"danger"`, `"warning"`, `"update"`, `"disabled"`, `"success"`, `"statusbar"`, `"label"`, `"labelOutlined"`, `"transparent"`, `"frameless"`.
 
 Which buttons close the modal is decided when it opens:
-- `onClick` only: your callback runs, then the modal closes.
-- `onHold`: the hold runs your callback, then closes. If the button also has `onClick`, a short click runs it but never closes, since a click isn't a confirm.
+- `onClick` only: the modal closes, then your callback runs. So a callback can open the next page under the same id.
+- `onHold`: the hold closes it, then runs your callback. If the button also has `onClick`, a short click runs it but never closes, since a click isn't a confirm.
 - Neither: clicking just closes the modal.
 - `closesModal = false` turns the closing off in all three cases. A button with no callbacks then does nothing.
 

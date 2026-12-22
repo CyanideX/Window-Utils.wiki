@@ -31,16 +31,16 @@ if wu.Begin("My Window") then ... end
 if wu.Begin("My Window", ImGuiWindowFlags.NoResize) then ... end
 
 -- With close button (pOpen)
-local visible, open = wu.Begin("My Window", true)
+local open, visible = wu.Begin("My Window", true)
 
 -- With flags and close button
-local visible, open = wu.Begin("My Window", true, ImGuiWindowFlags.NoResize)
+local open, visible = wu.Begin("My Window", true, ImGuiWindowFlags.NoResize)
 
 -- With opts table
 if wu.Begin("My Window", { skip = isDocked }) then ... end
 ```
 
-A single number after the name is read as flags, and anything else as `pOpen`. Returns the same values as `ImGui.Begin`: `visible`, plus `pOpenOut` if you passed `pOpen`.
+A single number after the name is read as flags, and anything else as `pOpen`. Returns the same values as CET's `ImGui.Begin`: `visible`, or `open, visible` if you passed `pOpen`. `open` turns false when the player clicks the close button, and `visible` is false while the window is collapsed.
 
 ### `wu.End()`
 
@@ -77,7 +77,7 @@ wu.Begin("##hitzone", { ignored = true })
 
 Splitters, toggle panels and popouts with `persist = true` remember their sizes and states between sessions. They save to a file in `WindowUtils/data/cache/` belonging to the window they're drawn in. `wu.Begin` tells them which window that is, so everything inside saves under it, and floating popouts save under the window that owns them.
 
-By default the file is named after the window's title, lower case with only letters and digits kept: "Echo Dev" saves to `echodev.json`. A `"Title###id"` window goes by its id instead, so `"Echo Dev###echo_main"` saves to `echomain.json` whatever the title says. For plain titles that has two weak spots. A title that changes (a count in it, a rename, a translation) starts a new file and the saved sizes seem lost, and two mods whose windows share a title share a file. `cacheKey` fixes both by naming the file yourself:
+By default the file is named after the window's title, lower case with only letters and digits kept: "Echo Dev" saves to `echodev.json`. A `"Title###id"` window goes by its id instead, so `"Echo Dev###echo_main"` saves to `echomain.json` whatever the title says. A title with no Latin letters or digits in it gets a file named after its bytes. For plain titles that has two weak spots. A title that changes (a count in it, a rename, a translation) starts a new file and the saved sizes seem lost, and two mods whose windows share a title share a file. `cacheKey` fixes both by naming the file yourself:
 
 ```lua
 local MAIN_WINDOW = { cacheKey = "mymod" }   -- saves to data/cache/mymod.json
@@ -135,14 +135,18 @@ local open = true
 
 registerForEvent("onDraw", function()
     if not open then return end
-    local _, stillOpen = wu.Begin("Panel", open)
-    open = stillOpen
-    if stillOpen then
+    local visible
+    open, visible = wu.Begin("Panel", open)
+    if visible then
         ImGui.Text("Content")
     end
     wu.End()
 end)
 ```
+
+Mind the order: `open` comes first. Mix the two up and collapsing the window closes it.
+
+Skip the whole `Begin`/`End` block while the window is closed, like the `return` above does. With `pOpen` false nothing is opened, so there's nothing for `wu.End` to close.
 
 ## Locking Windows
 

@@ -131,7 +131,7 @@ An index with no tab behind it (0, or past the end) changes nothing, in either v
 
 One callback for every tab bar, called as `fn(barId, newIndex)` whenever any bar's tab changes, `select()` included.
 
-There's only one, shared by every mod, so a second call replaces the first, someone else's included. Use `opts.onSelect` on your own bars instead. Pass nil to clear it.
+There's only one, shared by every mod, so a second call replaces the first, someone else's included. Tutorials don't use it, so they keep working either way. Use `opts.onSelect` on your own bars instead. Pass nil to clear it.
 
 ### `configure(opts)`
 
@@ -146,7 +146,7 @@ Sets the global look of number badges, for tabs without their own `badgeStyle`.
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | color | table | `styles.colors.red` | Circle fill `{r, g, b, a}`. The number turns black or white to suit how bright it is |
-| fontScale | number | 0.8 | Size of the number, as a multiple of 36 px |
+| fontScale | number | 0.8 | Size of the number, as a multiple of the tab's font size |
 | offset | number | -5 | Pixels from the tab's top-right corner. Higher moves it in, negative pushes it out over the corner |
 
 ```lua

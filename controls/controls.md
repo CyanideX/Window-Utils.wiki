@@ -168,7 +168,7 @@ The controls live in `modules/controls/`:
 
 ### `cacheFrameState()`
 
-Fills the frame cache. WindowUtils calls it from its own `onDraw` every frame the overlay is open, so you don't need to. `getFrameCache()` also calls it if the cache was never filled.
+Fills the frame cache. WindowUtils calls it from its own `onDraw` every frame the overlay is open, so you don't need to. If something reads the cache before that, like a mod drawing with the overlay closed, it fills itself.
 
 ### `getFrameCache()`
 

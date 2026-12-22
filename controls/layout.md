@@ -99,7 +99,7 @@ Which kind of cell you get, first match wins:
 
 `span` is checked with `== true`, so `span = 1` doesn't count. If a cell has both `span` and `rows`, `span` wins and `rows` is ignored without a warning.
 
-Stacked rows are `floor((regionHeight - (N - 1) * ItemSpacing.y) / N)` tall each, where N is the number of functions.
+Stacked rows are `floor((height - (N - 1) * ItemSpacing.y) / N)` tall each, where N is the number of functions and `height` is the space inside the cell. That's the region height, minus the padding if the cell has a border.
 
 Empty or nil `defs` draws nothing. A `rows` that isn't a number of at least 1 draws nothing and logs `[WindowUtils] MultiRow '<id>': invalid rows`, once per id.
 
@@ -246,7 +246,7 @@ A child that takes the rest of the window's height, minus an optional footer.
 | opts.border | boolean | false | Child border |
 | opts.flags | number | 0 | Extra ImGui window flags. `AlwaysUseWindowPadding` is always on |
 | opts.bg | table\|false\|nil | panel blue | Background `{r,g,b,a}`. Leave it out for the standard panel tint, `false` for none |
-| opts.elementId | string\|nil | nil | Tutorial/bounds target ID, reported by `EndFillChild` while bounds reporting is on |
+| opts.elementId | string\|nil | nil | Tutorial/bounds target ID, reported by `EndFillChild` |
 
 **Returns:** `boolean` - whether the child is visible (not clipped or collapsed)
 
@@ -315,9 +315,9 @@ A child window with the panel background and window padding always on. Simpler t
 | opts.resizable | boolean | false | Adds a drag handle under the panel for resizing its height |
 | opts.minHeight | number | 50 | Smallest height when resizable |
 | opts.maxHeight | number | 2000 | Largest height when resizable |
-| opts.elementId | string\|nil | nil | Tutorial/bounds target ID. Only reported while bounds reporting is on |
+| opts.elementId | string\|nil | nil | Tutorial/bounds target ID |
 
-`resizable` and `height = "auto"` don't mix. With `resizable` the height comes from the drag, starting at `opts.height` if that's a positive number and 200 otherwise. The dragged height lasts for the session per panel `id`. It isn't saved.
+`resizable` and `height = "auto"` don't mix. With `resizable` the height comes from the drag, starting at `opts.height` if that's a positive number and 200 otherwise. `minHeight` and `maxHeight` always apply, to the starting height too. The dragged height lasts for the session per panel `id`. It isn't saved.
 
 A `height = "auto"` panel is 100px on its first frame, before it has a measurement.
 
@@ -358,9 +358,9 @@ Use it over `Panel` when the panel should be part of the parent's scroll. Height
 | opts.bg | table\|false | panel blue | Background `{r,g,b,a}`, or `false` for none |
 | opts.border | boolean | false | Border. Has to be `true`, not just truthy |
 | opts.borderOnHover | boolean | false | Border only while the mouse is over the panel |
-| opts.elementId | string\|nil | nil | Tutorial/bounds target ID. Only reported while bounds reporting is on |
+| opts.elementId | string\|nil | nil | Tutorial/bounds target ID |
 
-The height comes from last frame's content, so the first frame draws at 0 height. The inner child has `NoScrollbar` and `NoScrollWithMouse`, so anything taller than it gets clipped, not scrolled. Use `Panel` when the region needs its own scrollbar.
+The height comes from last frame's content, so the first frame draws next to nothing (1 px). The inner child has `NoScrollbar` and `NoScrollWithMouse`, so anything taller than it gets clipped, not scrolled. Use `Panel` when the region needs its own scrollbar.
 
 ```lua
 c.PanelGroup("info", function()

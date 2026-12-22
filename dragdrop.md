@@ -37,7 +37,7 @@ end)
 | onReorder | function\|nil | `function(fromIndex, toIndex)`, called after a reorder |
 | opts | table\|nil | Options (see below) |
 
-Returns nothing. Draws nothing when `items` is nil or empty. All opts are read every frame.
+Returns nothing. Draws nothing when `items` is nil or empty. All opts are read every frame. `renderFn` can remove its own item, for a delete button say. The next row then waits a frame to draw.
 
 The item being dragged is drawn faded (see `dragAlpha`).
 
@@ -124,7 +124,7 @@ A new drag state.
 
 ### `beginFrame(state)`
 
-Clears last frame's item positions. Call it before drawing the items.
+Clears last frame's item positions. Call it every frame, before drawing the items. If the list stops being drawn mid-drag (the overlay closed, the tab changed), this drops the drag instead of letting it land wherever the mouse is when the list comes back.
 
 ### `collectRect(state, index)`
 
@@ -144,7 +144,7 @@ Starts a drag if the last ImGui item is held and being dragged. Call it right af
 
 Works out where the item would land, draws the indicator, and reorders `items` in place when the mouse is released. It returns straight away when nothing is being dragged, so calling it every frame is fine.
 
-If the drop would leave the item where it started (just above or just below itself), no indicator is drawn and releasing there does nothing, `onReorder` included.
+If the drop would leave the item where it started (just above or just below itself), no indicator is drawn and releasing there does nothing, `onReorder` included. A drag also ends quietly if `items` got too short for the item being dragged.
 
 **Returns:** `boolean`, true on the frame a reorder happened.
 

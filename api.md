@@ -55,7 +55,7 @@ s.tooltipsEnabled = false
 api.Save()
 ```
 
-`api.Reset()` swaps in a new table, so call `api.Get()` again afterwards rather than keeping the old one.
+It's the same table for the whole session, also after `api.Reset()` and `api.Reload()`, so you can keep it.
 
 ### `api.GetDefaults()`
 
@@ -70,7 +70,7 @@ print(defaults.gridUnits)
 
 ### `api.Set(settingsTable)`
 
-Sets several settings at once. Each value has to be the same type as the setting, and a few get extra checks (`gridUnits` and `animationDuration` above 0, `easeFunction` a known name). Bad values are skipped with a debug message, and keys WindowUtils doesn't have are skipped quietly. It saves to disk half a second after the last change, so a mod that calls it every frame doesn't write every frame.
+Sets several settings at once. Each value has to be the same type as the setting, and a few get extra checks (`gridUnits` and `animationDuration` above 0, `easeFunction` a known name, colours the right number of values). Bad values are skipped with a debug message, and keys WindowUtils doesn't have are skipped quietly. It saves to disk half a second after the last change, so a mod that calls it every frame doesn't write every frame.
 
 Changes act the way they do from the settings window. A new `gridUnits` resizes the grid straight away.
 
@@ -108,7 +108,7 @@ Writes the settings to disk now.
 
 ### `api.Reset()`
 
-Puts every setting back to its default and saves. Per-window ignore and lock flags aren't touched.
+Puts every setting back to its default, applies them and saves. Per-window ignore and lock flags aren't touched.
 
 ### `api.Reload()`
 
@@ -294,7 +294,7 @@ Drops the `"API"` hide and puts the window back at `posData`. With `posData` nil
 **Returns:** `boolean` - `false` if the window isn't managed, otherwise `true`
 
 Things to know:
-- A position at 9000 or more on either axis counts as hidden, so it's centred instead.
+- A position at 9000 or more on either axis counts as hidden, so it goes back where it was hidden from, or gets centred if nobody knows where that was.
 - Centring uses `posData`'s size, else the window's own, else 400x300, cut down to fit the screen.
 - The window gets focus once it's back. If another owner still hides it, nothing moves, and it still returns `true`.
 - On a window nobody hid, `RestoreWindow(name)` centres it.

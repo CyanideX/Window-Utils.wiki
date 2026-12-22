@@ -146,9 +146,9 @@ local danger = styles.buttonDefaults.danger
 -- { bg = {1, 0.3, 0.3, 0.88}, hover = {1, 0.38, 0.38, 1}, ... }
 ```
 
-Keys: `active`, `inactive`, `danger`, `warning`, `update`, `disabled`, `statusbar`, `label`, `labelOutlined`, `transparent`, `frameless`.
+Keys: `active`, `inactive`, `danger`, `warning`, `update`, `disabled`, `success`, `statusbar`, `label`, `labelOutlined`, `transparent`, `frameless`.
 
-There's no `success` here even though `PushButton("success")` works, so code that looks a style up in `buttonDefaults` needs a fallback.
+`success` is the same table as `active`, so changing one changes both.
 
 ### Outlined Styles
 
@@ -245,7 +245,11 @@ Scrollbar styling for a window you open yourself. `disableScrollbar` hides the s
 
 ### `ToColor(c)`
 
-Turns a `{r, g, b, a}` table into an ImGui U32 colour, for draw list calls. Give it all four values.
+Turns a `{r, g, b, a}` table into an ImGui U32 colour, for draw list calls. Alpha defaults to 1.
+
+### `resolveColor(c)`
+
+Turns a colour name (`"green"`, `"greyText"`) into its `styles.colors` table. Tables and nil come back as they are. An unknown name returns nil and logs `[WindowUtils] Unknown colour '<name>'` once.
 
 ## Spacing Defaults
 

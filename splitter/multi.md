@@ -70,8 +70,8 @@ Underneath, each direction is its own splitter (`mymod_details:h` and `mymod_det
 | flex | number | 1 | Share of the leftover space | first call |
 | minWidth | number\|string\|function\|nil | auto | Minimum width: pixels, percent, or a function returning one | every frame |
 | minHeight | number\|string\|function\|nil | auto | Minimum height: pixels, percent, or a function returning one | every frame |
-| maxWidth | number\|string\|nil | nil | Maximum width, pixels or percent | first call |
-| maxHeight | number\|string\|nil | nil | Maximum height, pixels or percent | first call |
+| maxWidth | number\|string\|function\|nil | nil | Maximum width: pixels, percent, or a function returning one | every frame |
+| maxHeight | number\|string\|function\|nil | nil | Maximum height: pixels, percent, or a function returning one | every frame |
 | autoMin | boolean | true | Give the panel a minimum of one icon button when it has none | every frame |
 | buttonRowIds | table\|nil | nil | Ids of `controls.ButtonRow`s in this panel. Their measured widths raise the panel's minimum | every frame |
 | anchored | boolean | false | Keep the panel's pixel size when the window resizes | first call |
@@ -81,9 +81,17 @@ Panels with a `width`/`height` get their share first, and whatever's left is spl
 
 Sizes are worked out against that real space on the first frame the splitter draws, so `width = 200` starts the panel at 200 pixels however wide the window is. The same goes for `maxWidth`/`maxHeight` and pixel minimums. If the sized panels don't fill the space, the last panel takes what's left. A saved layout still wins over all of this. The sizes then only decide where a reset puts the dividers.
 
-`width`, `height` and `flex` only set where the dividers start. After that the user's divider positions, or the saved ones, own the layout. `maxWidth`/`maxHeight` come from the panel list of the first call, so changing them later does nothing either. `content`, the min fields, `autoMin` and `buttonRowIds` are read from whatever list you pass each frame.
+`width`, `height` and `flex` only set where the dividers start. After that the user's divider positions, or the saved ones, own the layout. `content`, the min and max fields, `autoMin` and `buttonRowIds` are read from whatever list you pass each frame.
 
 With `autoMin` on (the default) and no explicit min, a panel can't get smaller than one icon button plus window padding, so it can't be dragged down to nothing. `opts.minPct` is only the minimum for a panel with `autoMin = false` and no min of its own. In a side-by-side layout, if a `controls.Panel` inside shows a scrollbar, its width is added to the minimum.
+
+Minimums and maximums hold all the time, not just while a divider is dragged. Widen the window and a panel stops at its maximum, with the extra room going to the other panels. When they pull against each other:
+
+- A minimum beats a maximum.
+- If every panel is at its maximum, the last one takes what's left.
+- If the window is too small for all the minimums, the panels share the room by how much each one needs. Put `getMinSize(id)` in your window constraints and it never gets that far.
+
+The user's own divider positions aren't changed by any of this, so they come back once there's room.
 
 An `anchored` panel keeps its pixel size when the window resizes, and the other panels take up the difference. Dragging a divider still works, and wherever the user leaves it becomes the new size to keep. If every panel is anchored, they all scale like normal panels. If the unanchored panels would drop below their minimum, the anchored ones give up some room.
 
@@ -111,15 +119,16 @@ The first and/or last panel can be a **toggle panel**: a sidebar that slides in 
 | barWidth | number | ItemSpacing.x | Bar thickness | every frame |
 | defaultOpen | boolean | true | Open on first use | first call |
 | speed | number | 6.0 | Animation speed, higher is faster | first call |
+| expandDuration | number\|nil | nil | Animation time in seconds, if you'd rather give that than `speed` | first call |
 | animate | boolean | true | Slide instead of snapping | first call |
 | barBg | table\|nil | transparent | Idle bar background `{r,g,b,a}` | first call |
-| persist | string\|boolean\|nil | nil | Explicit saving, same values as `splitter.toggle`. Needs `windowName` | first call |
+| persist | string\|boolean\|nil | nil | Explicit saving, same values as `splitter.toggle`. Goes with `windowName` | first call |
 | windowName | string\|nil | nil | Window name for explicit saving | first call |
 | elementId | string\|nil | nil | Tutorial elementId for the toggle bar | first call |
 
 Edge toggles are built the same way as `splitter.toggle`, so the "first call" fields are taken once and ignored after that. Their state ids are `<id>_tgl_lead` and `<id>_tgl_trail`. Pass those to `splitter.getToggle`, `splitter.setToggle` and the other toggle state functions.
 
-Without a `size` the panel is 0 pixels and only the bar shows.
+Without a `size` the panel is 0 pixels and only the bar shows. In a window too narrow for an open one, it gets squeezed so the core panels don't vanish.
 
 An edge toggle bar always opens and closes on a single click. `toggleOnClick` does nothing here, and edge toggles can't use expand mode.
 

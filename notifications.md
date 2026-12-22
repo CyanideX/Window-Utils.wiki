@@ -48,9 +48,9 @@ Show a toast with a level or a registered type.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| message | string | - | Toast text |
+| message | string | - | Toast text. Anything else goes through `tostring` |
 | level | string | "info" | Level name or registered type name |
-| opts.ttl | number | config.ttl | Seconds before the exit animation starts |
+| opts.ttl | number | config.ttl | Seconds on screen before the exit animation starts |
 | opts.pinned | boolean | false | Stays until dismissed |
 | opts.borderColor | table | nil | RGBA border color |
 | opts.pulse | table | nil | Pulse config: {speed, strokeMin, strokeMax, easing} |
@@ -74,7 +74,7 @@ What it accepts:
 
 A level that isn't `info`, `success`, `warn`, `error` or a registered type gets the info glyph and the palette's dark blue. Register it with `registerType` or pass `icon` and `borderColor` to style it.
 
-Too many toasts: only the first `maxVisible` draw. The rest wait in the queue, but their ttl still counts down while they wait, so a burst of short toasts can expire before some of them are ever seen. Once the queue passes `maxVisible * 2`, the oldest unpinned toast is dropped (its `onDismiss` fires). Pinned toasts are never dropped, and they don't block the drop either.
+Too many toasts: only the first `maxVisible` draw. The rest wait in the queue, and their ttl only starts once they get a spot, so each one gets its full time on screen. Once the queue passes `maxVisible * 2`, the oldest unpinned toast is dropped (its `onDismiss` fires). Pinned toasts are never dropped, and they don't block the drop either.
 
 **Returns:** `number`, the toast id (for `dismiss()`, `getPulseConfig()`, `setPulseConfig()`, `setBorderColor()`)
 
@@ -273,7 +273,7 @@ The X can only be clicked while the CET overlay is open, since the mouse doesn't
 
 ## Callback Timing
 
-`onDismiss` fires once for every toast that leaves the queue, however it leaves:
+`onDismiss` fires once for every toast that leaves the queue, however it leaves. The toast is already gone by then, so you can show or dismiss other toasts from it. An error in it, or in an `onClear` callback, is caught and printed to the CET console.
 
 | Path | `onDismiss` fires |
 |------|-------------------|

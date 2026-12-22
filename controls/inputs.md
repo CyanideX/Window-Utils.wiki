@@ -84,7 +84,7 @@ A whole-number input with - and + buttons.
 
 - `opts.tooltip` sits on the icon. With no icon it sits on the control itself.
 - Called directly, the tooltip always shows. Through [bind](bind), it follows the bind's tooltip setting unless `alwaysShowTooltip` is set. `Checkbox` works the same way.
-- Right-clicking the control returns `default, true` when `opts.default` is set.
+- Right-clicking the control returns `default, true` when `opts.default` is set. That works in the middle of typing too.
 - `opts.cols` picks a width from the 12-column grid. Leave it out to fill the rest of the line.
 
 ## `Checkbox(label, value, opts?)`
@@ -146,7 +146,7 @@ A dropdown that takes and returns the item's text rather than its index. Use it 
 
 **Returns:** `string, boolean` - new value, whether it changed
 
-If `value` isn't in `items`, the dropdown shows the first item but `value` comes back untouched until someone picks something.
+If `value` isn't in `items`, the dropdown still shows it and `value` comes back untouched until someone picks something.
 
 ```lua
 settings.interpolationType = c.StringCombo(
@@ -176,8 +176,6 @@ A search input with a magnifier in front. It drives a [search](search) state, wh
 **Returns:** `string` - the query after this frame's typing
 
 The input holds up to 256 characters. The border goes blue on hover and green while you're typing.
-
-`opts.elementId` only does anything while bounds reporting is on. Unlike most controls it doesn't fall back to checking clicks.
 
 ## `SearchBarPlain(state, opts?)`
 

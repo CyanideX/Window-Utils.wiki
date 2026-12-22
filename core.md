@@ -243,7 +243,7 @@ Whether the window has a constraint animation running.
 
 ### `SetDefaults(config)`
 
-Changes the defaults every window falls back to. Keys you leave out stay as they are, and keys that aren't [configuration keys](#configuration-keys) or other WindowUtils settings are ignored. These defaults are shared by every mod, so think twice before changing them from yours.
+Changes the defaults every window falls back to. Keys you leave out stay as they are, and keys that aren't [configuration keys](#configuration-keys) or other WindowUtils settings are ignored. Values get the same checks as [`api.Set`](api#apisetsettingstable), and a bad one is skipped. Windows already open pick up the change. These defaults are shared by every mod, so think twice before changing them from yours.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
